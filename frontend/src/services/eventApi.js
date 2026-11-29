@@ -1,5 +1,5 @@
 
-import { getToken } from "./api.js";
+import { getToken, readJsonResponse, requestApi } from "./api.js";
 
 // Données de test utilisées lorsque USE_MOCK est activé.
 // La liste des événements (avec le filtre par sport) utilise déjà le vrai back.
@@ -114,20 +114,15 @@ export async function fetchUpcomingEvents(sport) {
         url = url + "?sport=" + encodeURIComponent(sport);
     }
 
-    const response = await fetch(url, {
+    const response = await requestApi(url, {
         headers: authHeaders()
     });
 
-    if (response.status === 401) {
-        throw new Error("Connecte-toi pour voir les événements.");
+    const data = await readJsonResponse(response, "Impossible de charger les événements.");
+
+    if (!Array.isArray(data)) {
+        throw new Error("La liste des événements reçue est invalide.");
     }
-
-    if (!response.ok) {
-        throw new Error("Impossible de charger les événements. Réessaie dans un instant.");
-    }
-
-    const data = await response.json();
-
     return data.map(toEvent);
 }
 
@@ -139,8 +134,9 @@ export async function createEvent(values) {
     const payload = {
         title: values.title.trim(),
         sport: values.sport,
-        startsAt: values.date + "T" + values.time,
-        place: values.place.trim(),
+        date: values.date,
+        time: values.time,
+        location: values.place.trim(),
         maxParticipants: Number(values.maxParticipants)
     };
 
@@ -163,21 +159,13 @@ export async function createEvent(values) {
         return newEvent;
     }
 
-    const response = await fetch("/api/events", {
+    const response = await requestApi("/api/events", {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify(payload)
     });
 
-    if (response.status === 401) {
-        throw new Error("Connecte-toi pour créer un événement.");
-    }
-
-    if (!response.ok) {
-        throw new Error("Impossible de créer l'événement. Vérifie les champs et réessaie.");
-    }
-
-    const data = await response.json();
+    const data = await readJsonResponse(response, "Impossible de créer l'événement.");
 
     return toEvent(data);
 }
@@ -216,24 +204,12 @@ export async function joinEvent(id) {
         return { ...event };
     }
 
-    const response = await fetch("/api/events/" + id + "/join", {
+    const response = await requestApi("/api/events/" + id + "/join", {
         method: "POST",
         headers: authHeaders()
     });
 
-    if (response.status === 401) {
-        throw new Error("Connecte-toi pour rejoindre un événement.");
-    }
-
-    if (response.status === 409) {
-        throw new Error("Événement complet ou déjà rejoint.");
-    }
-
-    if (!response.ok) {
-        throw new Error("Impossible de rejoindre l'événement. Réessaie.");
-    }
-
-    const data = await response.json();
+    const data = await readJsonResponse(response, "Impossible de rejoindre l'événement.");
 
     return toEvent(data);
 }
@@ -268,20 +244,12 @@ export async function leaveEvent(id) {
         return { ...event };
     }
 
-    const response = await fetch("/api/events/" + id + "/leave", {
+    const response = await requestApi("/api/events/" + id + "/leave", {
         method: "POST",
         headers: authHeaders()
     });
 
-    if (response.status === 401) {
-        throw new Error("Connecte-toi pour quitter un événement.");
-    }
-
-    if (!response.ok) {
-        throw new Error("Impossible de quitter l'événement. Réessaie.");
-    }
-
-    const data = await response.json();
+    const data = await readJsonResponse(response, "Impossible de quitter l'événement.");
 
     return toEvent(data);
 }

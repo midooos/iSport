@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { clearToken, login as apiLogin, setToken } from '../services/api.js'
 import { AuthContext } from './AuthContext.js'
 
@@ -16,7 +16,7 @@ function readStoredUser() {
 function AuthProvider({ children }) {
   const [user, setUser] = useState(readStoredUser)
 
-  async function login(email, password) {
+  const login = useCallback(async (email, password) => {
     const data = await apiLogin({ email, password })
     setToken(data.token)
     try {
@@ -25,9 +25,9 @@ function AuthProvider({ children }) {
       // stockage indisponible
     }
     setUser(data.user)
-  }
+  }, [])
 
-  function logout() {
+  const logout = useCallback(() => {
     clearToken()
     try {
       localStorage.removeItem(USER_KEY)
@@ -35,9 +35,11 @@ function AuthProvider({ children }) {
       // rien à faire
     }
     setUser(null)
-  }
+  }, [])
 
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>
+  const value = useMemo(() => ({ user, login, logout }), [user, login, logout])
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
 export default AuthProvider

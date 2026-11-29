@@ -24,6 +24,8 @@ export default function Profile() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [selectedAvatar, setSelectedAvatar] = useState(() => readAvatar(user.id));
+  const [loading, setLoading] = useState(true);
+  const [profileError, setProfileError] = useState("");
   const avatar = AVATARS.find((option) => option.id === selectedAvatar) ?? AVATARS[0];
 
   const handleAvatarChange = (avatarId) => {
@@ -37,8 +39,15 @@ export default function Profile() {
     getMe().catch((error) => {
       if (error.status === 401) {
         logout();
-        navigate("/login");
+        navigate("/login", {
+          replace: true,
+          state: { message: "Ta session a expiré. Reconnecte-toi." }
+        });
+        return;
       }
+      setProfileError(error.message);
+    }).finally(() => {
+      setLoading(false);
     });
   }, [logout, navigate]);
 
@@ -50,6 +59,9 @@ export default function Profile() {
       </header>
 
       <Card as="section" className="profile">
+        {loading && <p role="status">Vérification du profil...</p>}
+        {profileError && <p className="field__error" role="alert">{profileError}</p>}
+
         <div className="profile__header">
           <span className="profile__avatar" aria-hidden="true">
             {avatar.emoji}

@@ -4,11 +4,13 @@ import Input from "../components/Input.jsx";
 import Button from "../components/Button.jsx";
 import { createEvent } from "../services/eventApi.js";
 import { SPORTS } from "../utils/sports.js";
+import { useAuth } from "../context/useAuth.js";
 
 
 function CreateEvent() {
 
     const navigate = useNavigate();
+    const { logout } = useAuth();
 
 
     // Les informations du formulaire
@@ -132,9 +134,16 @@ function CreateEvent() {
 
         catch (error) {
 
-            setError(error.message);
+            if (error.status === 401) {
+                logout();
+                navigate("/login", {
+                    replace: true,
+                    state: { message: "Ta session a expiré. Reconnecte-toi." }
+                });
+                return;
+            }
 
-            console.log(error);
+            setError(error.message);
 
         }
 

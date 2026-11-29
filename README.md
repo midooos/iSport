@@ -18,6 +18,30 @@ docs/       documentation (contrat d'API)
 .github/    CI et modèle de pull request
 ```
 
+## Lancement en local avec PostgreSQL
+
+Depuis la racine du dépôt, démarrer la base :
+
+```powershell
+docker compose up -d
+```
+
+Dans un terminal, lancer le back sans profil `dev` :
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+Dans un autre terminal, lancer le front :
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+PostgreSQL écoute sur le port `5433`, le back sur `8080` et le front sur `5173`.
 
 ## Équipe
 

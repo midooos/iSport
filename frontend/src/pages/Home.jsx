@@ -7,21 +7,23 @@ function Home() {
 
     const [status, setStatus] = useState("Vérification en cours...");
 
-    async function verifierBackend() {
-
-        try {
-            const data = await getHealth();
-
-            setStatus(data.status);
-        }
-        catch (error) {
-            setStatus("Le back ne répond pas");
-        }
-
-    }
-
     useEffect(() => {
-        verifierBackend();
+        let ignore = false;
+        getHealth()
+            .then((data) => {
+                if (!ignore) {
+                    setStatus(data.status);
+                }
+            })
+            .catch(() => {
+                if (!ignore) {
+                    setStatus("Le back ne répond pas");
+                }
+            });
+
+        return () => {
+            ignore = true;
+        };
     }, []);
 
     return (
