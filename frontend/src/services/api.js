@@ -7,18 +7,31 @@ function apiError(message, status) {
   return error;
 }
 
-async function requestApi(url, options) {
+function statusMessage(status, fallbackMessage) {
+  const messages = {
+    400: "Les informations envoyées sont invalides. Vérifie les champs.",
+    401: "Ta session a expiré. Reconnecte-toi.",
+    404: "La ressource demandée est introuvable.",
+    409: "Cette action est en conflit avec l'état actuel. Réessaie.",
+  };
+
+  return messages[status] || (status >= 500
+    ? `Le serveur est indisponible (HTTP ${status}). Vérifie que le backend est démarré.`
+    : fallbackMessage);
+}
+
+export async function requestApi(url, options) {
   try {
     return await fetch(url, options);
   } catch (error) {
     if (error instanceof TypeError) {
-      throw new Error("Impossible de joindre le serveur. Vérifiez que le backend est démarré.");
+      throw apiError("Impossible de joindre le serveur. Vérifie que le backend est démarré.");
     }
     throw error;
   }
 }
 
-async function readJsonResponse(response, fallbackMessage) {
+export async function readJsonResponse(response, fallbackMessage) {
   const text = await response.text();
   let data = null;
 
@@ -27,17 +40,15 @@ async function readJsonResponse(response, fallbackMessage) {
       data = JSON.parse(text);
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error;
-      const message = response.status >= 500
-        ? `Le serveur est indisponible (HTTP ${response.status}). Vérifiez que le backend est démarré.`
-        : "La réponse du serveur est invalide.";
+      const message = statusMessage(response.status, "La réponse du serveur est invalide.");
       throw apiError(message, response.status);
     }
   }
 
   if (!response.ok) {
-    const message = data?.message || (response.status >= 500
-      ? `Le serveur est indisponible (HTTP ${response.status}). Vérifiez que le backend est démarré.`
-      : fallbackMessage);
+    const message = typeof data?.message === "string" && data.message.trim()
+      ? data.message
+      : statusMessage(response.status, fallbackMessage);
     throw apiError(message, response.status);
   }
 

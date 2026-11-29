@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Card from "../components/Card.jsx";
 import Badge from "../components/Badge.jsx";
 import Input from "../components/Input.jsx";
@@ -158,7 +158,8 @@ function EventCard(props) {
 
 function Dashboard() {
 
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
 
     // Les événements
     const [events, setEvents] = useState([]);
@@ -198,6 +199,7 @@ function Dashboard() {
         async function getEvents() {
 
             setStatus("loading");
+            setLoadError("");
 
             try {
 
@@ -216,6 +218,15 @@ function Dashboard() {
 
                 if (ignore === false) {
 
+                    if (error.status === 401) {
+                        logout();
+                        navigate("/login", {
+                            replace: true,
+                            state: { message: "Ta session a expiré. Reconnecte-toi." }
+                        });
+                        return;
+                    }
+
                     setLoadError(error.message);
 
                     setStatus("error");
@@ -232,7 +243,7 @@ function Dashboard() {
             ignore = true;
         };
 
-    }, [sport, user]);
+    }, [sport, user, logout, navigate]);
 
 
     // Vérifier si un sport est choisi
@@ -288,6 +299,15 @@ function Dashboard() {
 
         }
         catch (error) {
+
+            if (error.status === 401) {
+                logout();
+                navigate("/login", {
+                    replace: true,
+                    state: { message: "Ta session a expiré. Reconnecte-toi." }
+                });
+                return;
+            }
 
             setActionError(error.message);
 
