@@ -69,6 +69,25 @@ Corps : `{ "email": "mohamed@mail.com", "password": "motdepasse1" }`
 - `200` : `{ "id": 3, "login": "mohamed", "email": "mohamed@mail.com" }`
 - `401` : pas connecté
 
+### GET /api/users/me/events (connecté) : US-20
+
+Historique de l'utilisateur connecté. On y trouve les événements qu'il organise et ceux auxquels il est inscrit, séparés en deux listes d'objets événement :
+
+- `upcoming` : les événements à venir, du plus proche au plus lointain ;
+- `past` : les événements passés, du plus récent au plus ancien.
+
+```json
+{
+  "upcoming": [ { "id": 12, "title": "Match de foot du samedi", "joined": true, "organizer": { "id": 5, "login": "sami" }, "...": "..." } ],
+  "past": [ { "id": 4, "title": "Footing du dimanche", "joined": false, "organizer": { "id": 3, "login": "mohamed" }, "...": "..." } ]
+}
+```
+
+Pour savoir le rôle de l'utilisateur dans un événement : `organizer.id` égal à son id veut dire qu'il l'organise, `joined` à `true` veut dire qu'il y est inscrit. Les deux peuvent être vrais en même temps. Un événement n'apparaît qu'une fois, même si les deux sont vrais. Les listes sont vides si l'utilisateur n'a aucun événement.
+
+- `200` : `{ "upcoming": [...], "past": [...] }`
+- `401` : pas connecté
+
 ### POST /api/events (connecté) : US-05
 
 Corps :

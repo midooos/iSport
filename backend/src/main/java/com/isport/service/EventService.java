@@ -1,6 +1,8 @@
 package com.isport.service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -9,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.isport.dto.CreateEventRequest;
 import com.isport.dto.EventResponse;
+import com.isport.dto.MyEventsResponse;
 import com.isport.entity.Event;
 import com.isport.entity.User;
 import com.isport.exception.ApiException;
@@ -80,6 +83,27 @@ public class EventService {
         event.getParticipants().remove(participant);
 
         return EventResponse.from(event, currentUserId);
+    }
+
+    // US-20 : historique de l'utilisateur connecté (événements qu'il organise ou auxquels il participe)
+    // Une seule requête SQL, triée par date ; on sépare ensuite « à venir » et « passés ».
+    @Transactional(readOnly = true)
+    public MyEventsResponse findMyEvents(Long currentUserId) {
+        LocalDateTime now = LocalDateTime.now();
+        List<EventResponse> upcoming = new ArrayList<>();
+        List<EventResponse> past = new ArrayList<>();
+
+        for (EventSummary row : eventRepository.findByOrganizerOrParticipant(currentUserId)) {
+            if (row.startsAt().isBefore(now)) {
+                past.add(EventResponse.from(row));
+            } else {
+                upcoming.add(EventResponse.from(row));
+            }
+        }
+        // Les passés du plus récent au plus ancien : le dernier match joué en premier
+        Collections.reverse(past);
+
+        return new MyEventsResponse(upcoming, past);
     }
 
     // US-06 et US-15 : événements à venir, éventuellement filtrés par sport
