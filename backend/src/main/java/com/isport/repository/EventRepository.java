@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -14,6 +15,11 @@ import org.springframework.data.repository.query.Param;
 import com.isport.entity.Event;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
+
+    // US-07 : un événement avec son organisateur et ses participants, chargés en une seule requête
+    @EntityGraph(attributePaths = {"organizer", "participants"})
+    @Query("select e from Event e where e.id = :id")
+    Optional<Event> findDetailById(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Event e where e.id = :id")

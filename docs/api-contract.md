@@ -106,3 +106,62 @@ Pas de corps. Si l'événement était complet, il repasse à `OUVERT`.
 - `404` : événement introuvable
 - `409` : l'utilisateur n'était pas inscrit
 
+### GET /api/events/{id} (connecté) : US-07
+
+Détail d'un événement, pour décider d'y participer. Renvoie l'objet événement avec trois champs en plus :
+
+- `latitude` et `longitude` : position du lieu pour afficher la carte. Elles valent `null` si le lieu n'a pas pu être trouvé : le front affiche alors le lieu en texte, sans carte.
+- `participants` : les inscrits, triés par login.
+
+```json
+{
+  "id": 12,
+  "title": "Match de foot du samedi",
+  "sport": "football",
+  "date": "2026-12-05",
+  "time": "18:00",
+  "location": "Stade municipal",
+  "latitude": 36.8442,
+  "longitude": 10.2735,
+  "maxParticipants": 10,
+  "participantsCount": 2,
+  "status": "OUVERT",
+  "organizer": { "id": 3, "login": "mohamed" },
+  "joined": true,
+  "participants": [
+    { "id": 3, "login": "mohamed" },
+    { "id": 5, "login": "sami" }
+  ]
+}
+```
+
+La position est calculée une seule fois, à la création de l'événement (`POST /api/events`), avec le service gratuit Nominatim d'OpenStreetMap. Si ce service ne répond pas, l'événement est quand même créé, sans position. Pour la carte, le front peut utiliser OpenStreetMap, sans clé d'API.
+
+- `200` : l'objet événement détaillé (aussi pour un événement passé)
+- `401` : pas connecté
+- `404` : événement introuvable
+
+### GET /api/events/{id}/messages (connecté) : US-07
+
+Les messages de l'événement, du plus ancien au plus récent. Tout utilisateur connecté peut les lire, même sans être inscrit.
+
+```json
+[
+  { "id": 1, "content": "Je ramène un ballon.", "sentAt": "2026-12-04T19:12:05", "author": { "id": 3, "login": "mohamed" } }
+]
+```
+
+- `200` : une liste de messages (vide s'il n'y en a pas)
+- `401` : pas connecté
+- `404` : événement introuvable
+
+### POST /api/events/{id}/messages (connecté) : US-07
+
+Corps : `{ "content": "Il reste des chasubles ?" }`
+
+Règles : le message n'est pas vide et fait 500 caractères au plus. Les espaces au début et à la fin sont retirés. Tout utilisateur connecté peut écrire, même sans être inscrit, pour poser une question avant de rejoindre.
+
+- `201` : le message créé
+- `400` : message vide ou trop long
+- `401` : pas connecté
+- `404` : événement introuvable

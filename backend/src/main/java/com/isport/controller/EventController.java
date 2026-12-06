@@ -14,7 +14,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.isport.dto.CreateEventRequest;
+import com.isport.dto.CreateMessageRequest;
+import com.isport.dto.EventDetailResponse;
 import com.isport.dto.EventResponse;
+import com.isport.dto.MessageResponse;
+import com.isport.service.EventMessageService;
 import com.isport.service.EventService;
 
 import jakarta.validation.Valid;
@@ -24,9 +28,11 @@ import jakarta.validation.Valid;
 public class EventController {
 
     private final EventService eventService;
+    private final EventMessageService messageService;
 
-    public EventController(EventService eventService) {
+    public EventController(EventService eventService, EventMessageService messageService) {
         this.eventService = eventService;
+        this.messageService = messageService;
     }
 
     // GET /api/events et GET /api/events?sport=football
@@ -44,6 +50,26 @@ public class EventController {
     public EventResponse create(@Valid @RequestBody CreateEventRequest request,
                                 @AuthenticationPrincipal Long userId) {
         return eventService.create(request, userId);
+    }
+
+    // US-07 : détail d'un événement (carte, participants). 404 si l'événement n'existe pas
+    @GetMapping("/{id}")
+    public EventDetailResponse detail(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
+        return eventService.findDetail(id, userId);
+    }
+
+    // US-07 : messages de l'événement, du plus ancien au plus récent
+    @GetMapping("/{id}/messages")
+    public List<MessageResponse> messages(@PathVariable Long id) {
+        return messageService.findByEvent(id);
+    }
+
+    // US-07 : poster un message. 201 + le message, 400 si vide ou trop long, 404 si l'événement n'existe pas
+    @PostMapping("/{id}/messages")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MessageResponse postMessage(@PathVariable Long id, @Valid @RequestBody CreateMessageRequest request,
+                                       @AuthenticationPrincipal Long userId) {
+        return messageService.post(id, request, userId);
     }
 
     @PostMapping("/{id}/join")

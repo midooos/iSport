@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.isport.dto.CreateEventRequest;
+import com.isport.dto.EventDetailResponse;
 import com.isport.dto.EventResponse;
 import com.isport.entity.Event;
 import com.isport.entity.User;
@@ -21,14 +22,19 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
+    private final GeocodingService geocodingService;
 
-    public EventService(EventRepository eventRepository, UserRepository userRepository) {
+    public EventService(EventRepository eventRepository, UserRepository userRepository,
+                        GeocodingService geocodingService) {
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
+        this.geocodingService = geocodingService;
     }
 
     // US-05 : créer un événement ; l'utilisateur connecté en est l'organisateur
-    @Transactional
+    // US-07 : le lieu est géolocalisé une fois ici, pour la carte du détail.
+    // Pas de @Transactional sur cette méthode : on n'ouvre pas de transaction pendant l'appel
+    // au service externe (chaque appel au repository a sa propre transaction).
     public EventResponse create(CreateEventRequest request, Long currentUserId) {
         LocalDateTime startsAt = LocalDateTime.of(request.date(), request.time());
         if (startsAt.isBefore(LocalDateTime.now())) {
@@ -45,8 +51,18 @@ public class EventService {
             request.location().trim(),
             request.maxParticipants());
         event.setOrganizer(organizer);
+        geocodingService.geocode(event.getPlace())
+            .ifPresent(position -> event.setCoordinates(position.latitude(), position.longitude()));
 
         return EventResponse.from(eventRepository.save(event), currentUserId);
+    }
+
+    // US-07 : détail d'un événement (lieu, participants), même s'il est déjà passé
+    @Transactional(readOnly = true)
+    public EventDetailResponse findDetail(Long eventId, Long currentUserId) {
+        Event event = eventRepository.findDetailById(eventId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        return EventDetailResponse.from(event, currentUserId);
     }
 
     @Transactional
