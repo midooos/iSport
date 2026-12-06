@@ -1,0 +1,147 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:isport_mobile/api/api_client.dart';
+import 'package:isport_mobile/api/token_storage.dart';
+import 'package:isport_mobile/services/auth_service.dart';
+import 'package:isport_mobile/services/event_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+http.Response jsonResponse(Object body, int status) => http.Response.bytes(
+      utf8.encode(jsonEncode(body)),
+      status,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+
+const eventJson = {
+  'id': 12,
+  'title': 'Foot à 5',
+  'sport': 'Football',
+  'date': '2026-12-05',
+  'time': '18:00',
+  'location': 'Complexe du Lac 2, Tunis',
+  'maxParticipants': 10,
+  'participantsCount': 7,
+  'status': 'OUVERT',
+  'organizer': {'id': 3, 'login': 'sami'},
+  'joined': true,
+};
+
+void main() {
+  late TokenStorage storage;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    storage = TokenStorage();
+  });
+
+  ApiClient clientWith(MockClientHandler handler) => ApiClient(
+        baseUrl: 'http://api.test',
+        tokenStorage: storage,
+        httpClient: MockClient(handler),
+      );
+
+  test('la connexion garde le token et les appels suivants l\'envoient', () async {
+    final requests = <http.Request>[];
+    final api = clientWith((request) async {
+      requests.add(request);
+      if (request.url.path == '/api/auth/login') {
+        return jsonResponse({
+          'token': 'jwt-123',
+          'user': {'id': 3, 'login': 'sami', 'email': 'sami@isport.com'},
+        }, 200);
+      }
+      return jsonResponse([eventJson], 200);
+    });
+
+    final user = await AuthService(api).login(' sami@isport.com ', 'motdepasse1');
+    expect(user.login, 'sami');
+    expect(await storage.read(), 'jwt-123');
+    expect(jsonDecode(requests.first.body),
+        {'email': 'sami@isport.com', 'password': 'motdepasse1'});
+    expect(requests.first.headers.containsKey('Authorization'), isFalse);
+
+    await EventService(api).fetchUpcoming();
+    expect(requests.last.headers['Authorization'], 'Bearer jwt-123');
+  });
+
+  test('la liste lit l\'objet événement du contrat d\'API', () async {
+    final api = clientWith((_) async => jsonResponse([eventJson], 200));
+
+    final events = await EventService(api).fetchUpcoming();
+
+    expect(events, hasLength(1));
+    final event = events.single;
+    expect(event.id, 12);
+    expect(event.title, 'Foot à 5');
+    expect(event.startsAt, DateTime(2026, 12, 5, 18, 0));
+    expect(event.location, 'Complexe du Lac 2, Tunis');
+    expect(event.remainingPlaces, 3);
+    expect(event.isFull, isFalse);
+    expect(event.joined, isTrue);
+    expect(event.organizerLogin, 'sami');
+  });
+
+  test('le filtre par sport est envoyé en paramètre, et absent sinon', () async {
+    final urls = <Uri>[];
+    final api = clientWith((request) async {
+      urls.add(request.url);
+      return jsonResponse([], 200);
+    });
+
+    await EventService(api).fetchUpcoming(sport: 'Volley-ball');
+    await EventService(api).fetchUpcoming(sport: '');
+
+    expect(urls[0].path, '/api/events');
+    expect(urls[0].queryParameters, {'sport': 'Volley-ball'});
+    expect(urls[1].hasQuery, isFalse);
+  });
+
+  test('une erreur du back donne son message', () async {
+    final api = clientWith(
+        (_) async => jsonResponse({'message': 'Email ou mot de passe incorrect'}, 401));
+
+    expect(
+      () => AuthService(api).login('a@b.c', 'mauvais'),
+      throwsA(isA<ApiException>()
+          .having((e) => e.status, 'status', 401)
+          .having((e) => e.isUnauthorized, 'isUnauthorized', isTrue)
+          .having((e) => e.message, 'message', 'Email ou mot de passe incorrect')),
+    );
+  });
+
+  test('une erreur sans message donne un message par défaut', () async {
+    final api = clientWith((_) async => http.Response('oups', 503));
+
+    expect(
+      () => EventService(api).fetchUpcoming(),
+      throwsA(isA<ApiException>()
+          .having((e) => e.status, 'status', 503)
+          .having((e) => e.message, 'message', contains('indisponible'))),
+    );
+  });
+
+  test('serveur injoignable donne un message clair', () async {
+    final api = clientWith((_) async => throw http.ClientException('Connection refused'));
+
+    expect(
+      () => EventService(api).fetchUpcoming(),
+      throwsA(isA<ApiException>()
+          .having((e) => e.status, 'status', isNull)
+          .having((e) => e.message, 'message', contains('Impossible de joindre le serveur'))),
+    );
+  });
+
+  test('la déconnexion efface le token', () async {
+    await storage.save('jwt-123');
+    final api = clientWith((_) async => jsonResponse([], 200));
+    final auth = AuthService(api);
+
+    expect(await auth.hasSession(), isTrue);
+    await auth.logout();
+    expect(await auth.hasSession(), isFalse);
+    expect(await TokenStorage().read(), isNull);
+  });
+}
