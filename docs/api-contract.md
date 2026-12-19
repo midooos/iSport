@@ -69,6 +69,20 @@ Corps : `{ "email": "mohamed@mail.com", "password": "motdepasse1" }`
 - `200` : `{ "id": 3, "login": "mohamed", "email": "mohamed@mail.com" }`
 - `401` : pas connecté
 
+### PUT /api/users/me (connecté) — KAN-91
+
+Envoyer `{"login":"sami","email":"sami@example.org"}`. Le login est limité à 50 caractères.
+L'email est enregistré en minuscules. Réponse `200` avec le même objet que GET /api/users/me.
+Les champs invalides donnent `400`, un email ou login déjà pris donne `409`.
+
+### PUT /api/users/me/password (connecté) — KAN-91
+
+Envoyer `{"currentPassword":"<actuel>","newPassword":"<nouveau>","confirmPassword":"<nouveau>"}`.
+Réponse `204` sans corps. Un mot de passe actuel incorrect, une confirmation différente
+ou un nouveau mot de passe invalide (minimum 8 caractères, maximum 72 octets UTF-8) donnent `400`.
+Les deux routes renvoient `401` sans JWT valide ou si le compte a disparu.
+Les JWT déjà émis restent valides jusqu'à leur expiration.
+
 ### POST /api/events (connecté) : US-05
 
 Corps :
