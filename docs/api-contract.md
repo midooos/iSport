@@ -15,6 +15,30 @@ Ce document dit au front et au back comment ils se parlent .
 
 Codes utilisés : `400` données invalides, `401` pas connecté ou token invalide, `404` introuvable, `409` conflit (déjà inscrit, événement complet, email déjà utilisé).
 
+## Assistant IA — US-26
+
+Deux routes GET sans corps, protégées par JWT (`401` sans session valide).
+
+### GET /api/assistant/recommendations
+
+Réponse `200` avec une liste de zéro à cinq objets contenant `event` (l'objet événement complet)
+et `reason` (explication en français). Seules les rencontres futures, ouvertes et non rejointes
+sont éligibles. Sans clé, ou si le modèle échoue, les sports déjà pratiqués passent en premier,
+puis les dates les plus proches. Les propositions invalides sont ignorées.
+Pour s'inscrire, utiliser POST /api/events/{id}/join. En cas de `404` ou `409`, actualiser la liste.
+
+### GET /api/assistant/analytics
+
+Exemple de réponse `200`
+
+```json
+{"joined":3,"completed":2,"created":1,"bySport":{"tennis":2,"padel":1},"byMonth":{"2026-11":2,"2026-12":1}}
+```
+
+`joined` compte les inscriptions conservées, `completed` celles dont l'heure de début est passée
+et `created` les événements organisés. Organiser ne vaut pas inscription. Les répartitions portent
+sur les inscriptions, par sport en minuscules et par mois de la rencontre. Les mois vides sont omis.
+
 ## Objet événement
 
 C'est ce que renvoient toutes les routes qui parlent d'un événement.
