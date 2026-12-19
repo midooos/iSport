@@ -17,7 +17,7 @@ export default function Navbar() {
       <div className="navbar__inner">
 
         <NavLink to="/" className="navbar__brand">
-          <img src="/favicon.svg?v=2" alt="" />
+          <img className="navbar__brand-icon" src="/favicon.svg?v=2" alt="" />
           <span>iSport</span>
         </NavLink>
 
