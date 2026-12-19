@@ -1,0 +1,195 @@
+import 'dart:convert';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:isport_mobile/api/api_client.dart';
+import 'package:isport_mobile/api/token_storage.dart';
+import 'package:isport_mobile/app.dart';
+import 'package:isport_mobile/services/auth_service.dart';
+import 'package:isport_mobile/services/event_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+http.Response jsonResponse(Object body, int status) => http.Response.bytes(
+      utf8.encode(jsonEncode(body)),
+      status,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+
+Map<String, Object?> event(int id, String title, String sport,
+        {int count = 0, int max = 10, bool joined = false}) =>
+    {
+      'id': id,
+      'title': title,
+      'sport': sport,
+      'date': '2026-12-0${id % 9 + 1}',
+      'time': '18:00',
+      'location': 'Stade municipal',
+      'maxParticipants': max,
+      'participantsCount': count,
+      'status': count >= max ? 'COMPLET' : 'OUVERT',
+      'organizer': {'id': 1, 'login': 'sami'},
+      'joined': joined,
+    };
+
+/// Faux back : répond à /api/auth/login et /api/events comme le vrai.
+class FakeBackend {
+  final requests = <http.Request>[];
+  bool tokenExpired = false;
+  List<Map<String, Object?>> events = [
+    event(1, 'Foot à 5', 'Football', count: 2, joined: true),
+    event(2, 'Basket 3x3', 'Basketball', count: 6, max: 6),
+  ];
+
+  Future<http.Response> handle(http.Request request) async {
+    requests.add(request);
+    if (request.url.path == '/api/auth/login') {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      if (body['password'] != 'motdepasse1') {
+        return jsonResponse({'message': 'Email ou mot de passe incorrect'}, 401);
+      }
+      return jsonResponse({
+        'token': 'jwt-ok',
+        'user': {'id': 1, 'login': 'demo', 'email': body['email']},
+      }, 200);
+    }
+    if (request.url.path == '/api/events') {
+      if (tokenExpired || request.headers['Authorization'] != 'Bearer jwt-ok') {
+        return jsonResponse({'message': 'Vous devez être connecté'}, 401);
+      }
+      final sport = request.url.queryParameters['sport'];
+      return jsonResponse(
+          events.where((e) => sport == null || e['sport'] == sport).toList(), 200);
+    }
+    return jsonResponse({'message': 'Introuvable'}, 404);
+  }
+}
+
+void main() {
+  late FakeBackend backend;
+
+  Future<void> startApp(WidgetTester tester, {String? savedToken}) async {
+    SharedPreferences.setMockInitialValues(
+        savedToken == null ? {} : {'isport_token': savedToken});
+    backend = FakeBackend();
+    final api = ApiClient(
+      baseUrl: 'http://api.test',
+      tokenStorage: TokenStorage(),
+      httpClient: MockClient(backend.handle),
+    );
+    await tester.pumpWidget(IsportApp(auth: AuthService(api), events: EventService(api)));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('sans session, l\'app s\'ouvre sur la connexion', (tester) async {
+    await startApp(tester);
+
+    expect(find.text('Connexion'), findsOneWidget);
+    expect(find.text('Se connecter'), findsOneWidget);
+  });
+
+  testWidgets('la connexion mène à la liste des événements à venir', (tester) async {
+    await startApp(tester);
+
+    await tester.enterText(find.byKey(const Key('login-email')), 'demo@isport.com');
+    await tester.enterText(find.byKey(const Key('login-password')), 'motdepasse1');
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('On joue ?'), findsOneWidget);
+    expect(find.text('2 événements'), findsOneWidget);
+    expect(find.text('Foot à 5'), findsOneWidget);
+    expect(find.text('8 places restantes'), findsOneWidget);
+    expect(find.text('Inscrit'), findsOneWidget);
+    expect(find.text('Basket 3x3'), findsOneWidget);
+    expect(find.text('Complet'), findsOneWidget);
+  });
+
+  testWidgets('mauvais mot de passe : message d\'erreur, on reste sur la connexion',
+      (tester) async {
+    await startApp(tester);
+
+    await tester.enterText(find.byKey(const Key('login-email')), 'demo@isport.com');
+    await tester.enterText(find.byKey(const Key('login-password')), 'faux');
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Email ou mot de passe incorrect.'), findsOneWidget);
+    expect(find.text('On joue ?'), findsNothing);
+  });
+
+  testWidgets('champs vides : validation sans appel au serveur', (tester) async {
+    await startApp(tester);
+
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Indique ton email.'), findsOneWidget);
+    expect(find.text('Indique ton mot de passe.'), findsOneWidget);
+    expect(backend.requests, isEmpty);
+  });
+
+  testWidgets('avec un token enregistré, l\'app ouvre directement la liste', (tester) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+
+    expect(find.text('On joue ?'), findsOneWidget);
+    expect(find.text('Foot à 5'), findsOneWidget);
+  });
+
+  testWidgets('le filtre par sport recharge la liste depuis le back', (tester) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Basketball'));
+    await tester.pumpAndSettle();
+
+    expect(backend.requests.last.url.queryParameters, {'sport': 'Basketball'});
+    expect(find.text('1 événement · Basketball'), findsOneWidget);
+    expect(find.text('Basket 3x3'), findsOneWidget);
+    expect(find.text('Foot à 5'), findsNothing);
+
+    // « Tennis » est plus loin dans la barre de filtres : on la fait défiler comme un utilisateur
+    final tennis = find.widgetWithText(ChoiceChip, 'Tennis');
+    await tester.ensureVisible(tennis);
+    await tester.pumpAndSettle();
+    await tester.tap(tennis);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aucun événement à venir pour ce sport.'), findsOneWidget);
+    await tester.tap(find.text('Voir tous les sports'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 événements'), findsOneWidget);
+  });
+
+  testWidgets('aucun événement : message vide', (tester) async {
+    SharedPreferences.setMockInitialValues({'isport_token': 'jwt-ok'});
+    backend = FakeBackend()..events = [];
+    final api = ApiClient(
+      baseUrl: 'http://api.test',
+      tokenStorage: TokenStorage(),
+      httpClient: MockClient(backend.handle),
+    );
+    await tester.pumpWidget(IsportApp(auth: AuthService(api), events: EventService(api)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aucun événement à venir.'), findsOneWidget);
+  });
+
+  testWidgets('token expiré : retour à la connexion avec un message', (tester) async {
+    await startApp(tester, savedToken: 'jwt-perime');
+
+    expect(find.text('Connexion'), findsOneWidget);
+    expect(find.text('Ta session a expiré. Reconnecte-toi.'), findsOneWidget);
+    expect(SharedPreferences.getInstance().then((p) => p.getString('isport_token')),
+        completion(isNull));
+  });
+
+  testWidgets('se déconnecter ramène à la connexion', (tester) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+
+    await tester.tap(find.byTooltip('Se déconnecter'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connexion'), findsOneWidget);
+  });
+}

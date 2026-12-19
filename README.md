@@ -7,6 +7,7 @@ Application web pour organiser et rejoindre des événements sportifs : on crée
 - Back-end : Spring Boot (Java 17), Spring Security, JPA
 - Base de données : PostgreSQL
 - Front-end : React (Vite)
+- Mobile : Flutter (Android et iOS), voir `mobile/README.md`
 - Intégration continue : GitHub Actions
 
 ## Structure du dépôt
@@ -14,6 +15,7 @@ Application web pour organiser et rejoindre des événements sportifs : on crée
 ```
 backend/    API Spring Boot
 frontend/   application React
+mobile/     application Flutter
 docs/       documentation (contrat d'API)
 .github/    CI et modèle de pull request
 ```
