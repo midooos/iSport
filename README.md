@@ -22,7 +22,17 @@ docs/       documentation (contrat d'API)
 
 ## Lancement en local avec PostgreSQL
 
-Depuis la racine du dépôt, démarrer la base :
+Définir `JWT_SECRET` dans le terminal du serveur (au moins 32 octets aléatoires).
+Le fichier `.env.example` recense les variables. Spring Boot lit l'environnement du processus.
+Exemple PowerShell pour une session de développement
+
+```powershell
+$bytes = New-Object byte[] 48
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+```
+
+Depuis la racine du dépôt, démarrer la base
 
 ```powershell
 docker compose up -d
@@ -44,6 +54,18 @@ npm run dev
 ```
 
 PostgreSQL écoute sur le port `5433`, le back sur `8080` et le front sur `5173`.
+
+## Assistant IA — KAN-117
+
+Une fois connecté, ouvrir **Mon profil → Assistant IA**. Les statistiques sont calculées en base.
+Les recommandations fonctionnent localement sans clé. Pour activer Grok, définir `XAI_API_KEY`
+dans l'environnement du serveur uniquement. `XAI_MODEL` vaut `grok-4.7` par défaut
+([modèle documenté](https://docs.grok.com/developers/models/grok-4.7)).
+Ne jamais utiliser le préfixe `VITE_` pour une clé. Ne pas versionner le fichier `.env`.
+
+L'appel à xAI transmet les fréquences des sports passés et jusqu'à 30 candidats
+(identifiant de rencontre, sport, date et heure). Une erreur ou une réponse inexploitable
+déclenche le classement local. Les tests utilisent un serveur HTTP simulé.
 
 ## Équipe
 

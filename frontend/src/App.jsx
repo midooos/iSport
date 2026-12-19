@@ -6,6 +6,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import CreateEvent from "./pages/CreateEvent.jsx";
 import Login from "./pages/Login.jsx";
 import Profile from "./pages/Profile.jsx";
+import Assistant from "./pages/Assistant.jsx";
 import Register from "./pages/Register.jsx";
 
 function NotFound() {
@@ -34,6 +35,7 @@ export default function App() {
           />
           <Route path="register" element={<Register />} />
           <Route path="login" element={<Login />} />
+          <Route path="assistant" element={<ProtectedRoute><Assistant /></ProtectedRoute>} />
           <Route
             path="profile"
             element={

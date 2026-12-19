@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Card from "../components/Card.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { getMe } from "../services/api.js";
@@ -68,7 +68,7 @@ export default function Profile() {
           </span>
           <div>
             <h2 className="profile__title">Mon compte</h2>
-            <p className="profile__subtitle">Tes informations personnelles</p>
+            <p className="profile__subtitle">Tes informations personnelles · <Link to="/assistant">Assistant IA</Link></p>
           </div>
         </div>
 
