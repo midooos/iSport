@@ -82,6 +82,42 @@ public class EventService {
         return EventResponse.from(event, currentUserId);
     }
 
+    // Même verrou que join/leave pour vérifier la capacité et l'annulation sans course.
+    private Event lockOwnedEvent(Long id, Long userId) {
+        Event event = eventRepository.findByIdForUpdate(id)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        if (event.getOrganizer() == null || !userId.equals(event.getOrganizer().getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Seul l'organisateur peut modifier ou annuler cet événement");
+        }
+        if (!event.getStartsAt().isAfter(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Cet événement a déjà commencé");
+        }
+        return event;
+    }
+
+    @Transactional
+    public EventResponse update(Long id, CreateEventRequest request, Long userId) {
+        Event event = lockOwnedEvent(id, userId);
+        LocalDateTime start = LocalDateTime.of(request.date(), request.time());
+        if (!start.isAfter(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La date de l'événement est déjà passée");
+        }
+        if (request.maxParticipants() < event.getParticipants().size()) {
+            throw new ApiException(HttpStatus.CONFLICT, "La capacité est inférieure au nombre d'inscrits");
+        }
+        event.setTitle(request.title().trim());
+        event.setSport(request.sport().trim());
+        event.setStartsAt(start);
+        event.setPlace(request.location().trim());
+        event.setMaxParticipants(request.maxParticipants());
+        return EventResponse.from(event, userId);
+    }
+
+    @Transactional
+    public void cancel(Long id, Long userId) {
+        lockOwnedEvent(id, userId).cancel();
+    }
+
     // US-06 et US-15 : événements à venir, éventuellement filtrés par sport
     @Transactional(readOnly = true)
     public List<EventResponse> findUpcoming(String sport, Long currentUserId) {

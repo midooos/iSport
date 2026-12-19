@@ -83,6 +83,17 @@ Règles : tous les champs sont obligatoires, la date ne doit pas être passée, 
 - `400` : un champ est invalide
 - `401` : pas connecté
 
+### PUT et DELETE /api/events/{id} (organisateur) — US-11
+
+PUT accepte le même corps complet que la création. Réponse `200` avec l'événement mis à jour.
+L'organisateur et les inscriptions restent inchangés. Une capacité égale au nombre d'inscrits donne `COMPLET`.
+DELETE sans corps répond `204`. L'annulation conserve les données en base et rend l'événement inaccessible.
+
+- `400` pour des champs invalides ou une nouvelle date passée
+- `401` sans JWT valide, `403` pour un autre utilisateur
+- `404` pour un événement absent ou déjà annulé
+- `409` si l'événement a commencé ou si la capacité demandée est inférieure au nombre d'inscrits
+
 ### GET /api/events (connecté) : US-06 et US-15
 
 Renvoie les événements à venir, triés par date (du plus proche au plus lointain). Avec `?sport=football`, ne garde que ceux de ce sport.
