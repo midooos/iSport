@@ -12,9 +12,16 @@ String _twoDigits(int n) => n.toString().padLeft(2, '0');
 
 /// Une rencontre dans la liste : date, titre, sport, lieu, heure et places restantes.
 class EventCard extends StatelessWidget {
-  const EventCard({super.key, required this.event});
+  const EventCard({
+    super.key,
+    required this.event,
+    required this.onParticipation,
+    required this.busy,
+  });
 
   final Event event;
+  final VoidCallback? onParticipation;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +115,16 @@ class EventCard extends StatelessWidget {
                         ),
                     ],
                   ),
+                  if (event.joined)
+                    OutlinedButton(
+                      onPressed: onParticipation,
+                      child: Text(busy ? 'En cours…' : 'Quitter'),
+                    )
+                  else
+                    FilledButton(
+                      onPressed: full ? null : onParticipation,
+                      child: Text(busy ? 'En cours…' : 'Rejoindre'),
+                    ),
                 ],
               ),
             ),

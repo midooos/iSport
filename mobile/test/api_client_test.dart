@@ -99,6 +99,55 @@ void main() {
     expect(urls[1].hasQuery, isFalse);
   });
 
+  test(
+    'recherche combinée même quand le serveur ignore la date et le lieu',
+    () async {
+      final service = EventService(
+        clientWith((request) async {
+          expect(request.url.queryParameters, {
+            'sport': 'Football',
+            'date': '2026-12-05',
+            'location': 'LAC 2',
+          });
+          return jsonResponse([
+            eventJson,
+            {...eventJson, 'id': 13, 'date': '2026-12-06'},
+            {...eventJson, 'id': 14, 'location': 'Stade municipal'},
+          ], 200);
+        }),
+      );
+      final results = await service.fetchUpcoming(
+        sport: 'Football',
+        location: ' LAC 2 ',
+        date: DateTime(2026, 12, 5),
+      );
+      expect(results.single.id, 12);
+    },
+  );
+
+  test(
+    'rejoindre et quitter utilisent le JWT et la réponse du serveur',
+    () async {
+      await storage.save('jwt-test');
+      final paths = <String>[];
+      final service = EventService(
+        clientWith((request) async {
+          paths.add(request.url.path);
+          expect(request.method, 'POST');
+          expect(request.headers['Authorization'], 'Bearer jwt-test');
+          expect(request.body, isEmpty);
+          return jsonResponse({
+            ...eventJson,
+            'joined': request.url.path.endsWith('/join'),
+          }, 200);
+        }),
+      );
+      expect((await service.join(12)).joined, isTrue);
+      expect((await service.leave(12)).joined, isFalse);
+      expect(paths, ['/api/events/12/join', '/api/events/12/leave']);
+    },
+  );
+
   test('une erreur du back donne son message', () async {
     final api = clientWith(
         (_) async => jsonResponse({'message': 'Email ou mot de passe incorrect'}, 401));
