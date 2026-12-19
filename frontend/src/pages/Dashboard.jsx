@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Card from "../components/Card.jsx";
 import Badge from "../components/Badge.jsx";
 import Input from "../components/Input.jsx";
@@ -160,6 +160,8 @@ function Dashboard() {
 
     const { user, logout } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
+    const message = location.state?.message;
 
     // Les événements
     const [events, setEvents] = useState([]);
@@ -396,6 +398,12 @@ function Dashboard() {
                     Proposer une rencontre
                 </Link>
             </header>
+
+            {message && (
+                <p className="notice" role="status">
+                    {message}
+                </p>
+            )}
 
 
             <div className="dashboard__toolbar">

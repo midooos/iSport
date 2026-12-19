@@ -125,10 +125,9 @@ function CreateEvent() {
             await createEvent(values);
 
 
-            // Retourner au Dashboard
-            alert("Événement créé avec succès !");
-
-            navigate("/");
+            navigate("/", {
+                state: { message: "Événement créé avec succès !" }
+            });
 
         }
 
