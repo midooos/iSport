@@ -117,3 +117,25 @@ Pas de corps. Si l'événement était complet, il repasse à `OUVERT`.
 - `404` : événement introuvable
 - `409` : l'utilisateur n'était pas inscrit
 
+### Chat de l’événement — KAN-80
+
+Un JWT valide et une inscription active sont nécessaires pour lire ou écrire.
+L’organisateur conserve l’accès même sans inscription. Quitter l’événement retire
+immédiatement les deux droits aux autres joueurs. Une annulation ferme le chat.
+
+**GET /api/events/{id}/messages** renvoie `200` et une liste par ordre chronologique,
+vide si personne n’a encore écrit. Chaque message a la forme suivante.
+
+```json
+{"id":1,"content":"Je ramène un ballon.","sentAt":"2026-12-04T19:12:05","author":{"id":3,"login":"mohamed"}}
+```
+
+**POST /api/events/{id}/messages** accepte `{"content":"Je ramène un ballon."}`
+et renvoie `201` avec le message créé. Le texte ne peut pas être vide ni dépasser
+500 caractères. Les espaces aux extrémités sont retirés.
+
+- `400` si le contenu est invalide
+- `401` sans session valide
+- `403` pour un utilisateur extérieur à la rencontre
+- `404` si l’événement est absent ou annulé
+

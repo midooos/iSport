@@ -15,6 +15,8 @@ import com.isport.entity.Event;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
 
+    boolean existsByIdAndParticipants_Id(Long id, Long userId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Event e where e.id = :id")
     Optional<Event> findByIdForUpdate(@Param("id") Long id);
