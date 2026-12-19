@@ -16,6 +16,8 @@ import com.isport.entity.Event;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
 
+    boolean existsByIdAndParticipants_Id(Long id, Long userId);
+
     // US-07 : un événement avec son organisateur et ses participants, chargés en une seule requête
     @EntityGraph(attributePaths = {"organizer", "participants"})
     @Query("select e from Event e where e.id = :id")

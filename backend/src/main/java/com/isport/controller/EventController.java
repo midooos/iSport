@@ -58,13 +58,13 @@ public class EventController {
         return eventService.findDetail(id, userId);
     }
 
-    // US-07 : messages de l'événement, du plus ancien au plus récent
+    // US-12 : messages de l'événement, du plus ancien au plus récent
     @GetMapping("/{id}/messages")
-    public List<MessageResponse> messages(@PathVariable Long id) {
-        return messageService.findByEvent(id);
+    public List<MessageResponse> messages(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
+        return messageService.findByEvent(id, userId);
     }
 
-    // US-07 : poster un message. 201 + le message, 400 si vide ou trop long, 404 si l'événement n'existe pas
+    // US-12 : poster dans le chat de l'événement
     @PostMapping("/{id}/messages")
     @ResponseStatus(HttpStatus.CREATED)
     public MessageResponse postMessage(@PathVariable Long id, @Valid @RequestBody CreateMessageRequest request,

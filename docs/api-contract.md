@@ -141,9 +141,9 @@ La position est calculée une seule fois, à la création de l'événement (`POS
 - `401` : pas connecté
 - `404` : événement introuvable
 
-### GET /api/events/{id}/messages (connecté) : US-07
+### GET /api/events/{id}/messages (participant ou organisateur) — US-12
 
-Les messages de l'événement, du plus ancien au plus récent. Tout utilisateur connecté peut les lire, même sans être inscrit.
+Les messages sont triés du plus ancien au plus récent. Un départ retire immédiatement les droits de lecture et d'écriture, sauf pour l'organisateur.
 
 ```json
 [
@@ -152,16 +152,18 @@ Les messages de l'événement, du plus ancien au plus récent. Tout utilisateur 
 ```
 
 - `200` : une liste de messages (vide s'il n'y en a pas)
+- `403` pour un utilisateur extérieur à l'événement
 - `401` : pas connecté
 - `404` : événement introuvable
 
-### POST /api/events/{id}/messages (connecté) : US-07
+### POST /api/events/{id}/messages (participant ou organisateur) — US-12
 
 Corps : `{ "content": "Il reste des chasubles ?" }`
 
-Règles : le message n'est pas vide et fait 500 caractères au plus. Les espaces au début et à la fin sont retirés. Tout utilisateur connecté peut écrire, même sans être inscrit, pour poser une question avant de rejoindre.
+Le message doit contenir du texte et respecter la limite de 500 caractères. Les espaces au début et à la fin sont retirés.
 
 - `201` : le message créé
+- `403` pour un utilisateur extérieur à l'événement
 - `400` : message vide ou trop long
 - `401` : pas connecté
 - `404` : événement introuvable
