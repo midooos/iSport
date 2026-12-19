@@ -37,6 +37,7 @@ Map<String, Object?> event(int id, String title, String sport,
 class FakeBackend {
   final requests = <http.Request>[];
   bool tokenExpired = false;
+  bool conflict = false;
   List<Map<String, Object?>> events = [
     event(1, 'Foot à 5', 'Football', count: 2, joined: true),
     event(2, 'Basket 3x3', 'Basketball', count: 6, max: 6),
@@ -53,6 +54,21 @@ class FakeBackend {
         'token': 'jwt-ok',
         'user': {'id': 1, 'login': 'demo', 'email': body['email']},
       }, 200);
+    }
+    if (request.method == 'POST' &&
+        request.url.path.startsWith('/api/events/1/')) {
+      if (conflict) {
+        return jsonResponse({'message': 'Dernière place prise'}, 409);
+      }
+      final joined = request.url.path.endsWith('/join');
+      events.first = event(
+        1,
+        'Foot à 5',
+        'Football',
+        count: joined ? 2 : 1,
+        joined: joined,
+      );
+      return jsonResponse(events.first, 200);
     }
     if (request.url.path == '/api/events') {
       if (tokenExpired || request.headers['Authorization'] != 'Bearer jwt-ok') {
@@ -159,6 +175,41 @@ void main() {
     await tester.tap(find.text('Voir tous les sports'));
     await tester.pumpAndSettle();
     expect(find.text('2 événements'), findsOneWidget);
+  });
+
+  testWidgets('filtrer par lieu et réinitialiser', (tester) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+    await tester.tap(find.byTooltip('Filtrer par date et lieu'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Lac 2');
+    await tester.tap(find.text('Rechercher'));
+    await tester.pumpAndSettle();
+    expect(backend.requests.last.url.queryParameters['location'], 'Lac 2');
+    expect(find.text('Aucune rencontre pour ces filtres.'), findsOneWidget);
+    await tester.tap(find.text('Effacer les filtres'));
+    await tester.pumpAndSettle();
+    expect(backend.requests.last.url.hasQuery, isFalse);
+    expect(find.text('Foot à 5'), findsOneWidget);
+  });
+
+  testWidgets('quitter, rejoindre et ne pas dépasser la capacité', (
+    tester,
+  ) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+    final full = find.widgetWithText(FilledButton, 'Rejoindre');
+    expect(tester.widget<FilledButton>(full).onPressed, isNull);
+    await tester.tap(find.text('Quitter'));
+    await tester.pumpAndSettle();
+    expect(find.text('9 places restantes'), findsOneWidget);
+    await tester.tap(find.text('Rejoindre').first);
+    await tester.pumpAndSettle();
+    expect(find.text('8 places restantes'), findsOneWidget);
+    expect(find.text('Quitter'), findsOneWidget);
+    backend.conflict = true;
+    await tester.tap(find.text('Quitter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dernière place prise'), findsOneWidget);
+    expect(backend.requests.last.method, 'GET');
   });
 
   testWidgets('aucun événement : message vide', (tester) async {

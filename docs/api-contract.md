@@ -115,6 +115,14 @@ Renvoie les événements à venir, triés par date (du plus proche au plus loint
 - `200` : une liste d'objets événement
 - `401` : pas connecté
 
+### Application mobile — KAN-107 et KAN-108
+
+Le client Flutter combine `sport`, `date` (jour local au format `2026-12-05`) et `location`
+sur GET /api/events. Il ignore les champs vides et applique aussi le jour et la recherche
+de lieu sans distinction de casse côté mobile tant que le serveur du Sprint 1 ignore ces paramètres.
+Les deux actions ci-dessous remplacent la carte avec la réponse du serveur. Une erreur
+`401` renvoie à la connexion, `404` ou `409` déclenche une actualisation.
+
 ### POST /api/events/{id}/join (connecté) : US-08 et US-10
 
 Pas de corps. L'inscription et la mise à jour du statut se font en une seule opération, pour qu'il n'y ait jamais plus de participants que la capacité, même si plusieurs personnes s'inscrivent en même temps. Quand la dernière place est prise, le statut passe à `COMPLET`.
