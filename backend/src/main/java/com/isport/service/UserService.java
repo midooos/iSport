@@ -1,5 +1,13 @@
 package com.isport.service;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+import com.isport.dto.ChangePasswordRequest;
+import com.isport.dto.UpdateProfileRequest;
+import com.isport.entity.User;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -12,8 +20,46 @@ public class UserService {
 
     private final UserRepository userRepository;
 
-    public UserService(UserRepository userRepository) {
+    private final PasswordEncoder passwordEncoder;
+
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    private User lockUser(Long userId) {
+        return userRepository.findByIdForUpdate(userId)
+            .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
+    }
+
+    @Transactional
+    public UserResponse updateProfile(Long userId, UpdateProfileRequest request) {
+        User user = lockUser(userId);
+        String login = request.login().strip();
+        String email = request.email().strip().toLowerCase(Locale.ROOT);
+        if (!user.getEmail().equals(email) && userRepository.existsByEmail(email)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Cet email est déjà utilisé");
+        }
+        if (!user.getLogin().equals(login) && userRepository.existsByLogin(login)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Ce nom d'utilisateur est déjà utilisé");
+        }
+        user.updateProfile(login, email);
+        return UserResponse.from(user);
+    }
+
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        if (!request.newPassword().equals(request.confirmPassword())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La confirmation ne correspond pas au mot de passe");
+        }
+        if (request.newPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Le mot de passe dépasse la limite de 72 octets");
+        }
+        User user = lockUser(userId);
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Le mot de passe actuel est incorrect");
+        }
+        user.changePasswordHash(passwordEncoder.encode(request.newPassword()));
     }
 
     // US-18 : profil de l'utilisateur connecté
