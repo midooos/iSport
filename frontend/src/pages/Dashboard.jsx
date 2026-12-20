@@ -16,6 +16,7 @@ import {
 } from "../services/eventApi.js";
 
 import { SPORTS } from "../utils/sports.js";
+import { Arrow, Pin } from "../components/HomeIllustrations.jsx";
 
 
 // ======================================
@@ -77,7 +78,7 @@ function EventCard(props) {
                 </p>
 
                 <p className="event__place">
-                    {event.place}, à {time}
+                    <Pin /><span>{event.place}, à {time}</span>
                 </p>
 
             </div>
@@ -362,7 +363,7 @@ function Dashboard() {
                 </div>
 
                 <Link className="dashboard__create" to="/events/new">
-                    Proposer une rencontre
+                    Proposer une rencontre <Arrow />
                 </Link>
             </header>
 
