@@ -1,5 +1,5 @@
 
-const TOKEN_KEY = "isport_token";
+export const TOKEN_KEY = "isport_token";
 
 function apiError(message, status) {
   const error = new Error(message);

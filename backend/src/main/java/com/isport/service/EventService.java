@@ -54,6 +54,9 @@ public class EventService {
         Event event = eventRepository.findByIdForUpdate(eventId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
 
+        if (!event.getStartsAt().isAfter(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Cet événement a déjà commencé");
+        }
         if (event.getParticipants().stream().anyMatch(user -> currentUserId.equals(user.getId()))) {
             throw new ApiException(HttpStatus.CONFLICT, "Vous participez déjà à cet événement");
         }

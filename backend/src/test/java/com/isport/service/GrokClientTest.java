@@ -34,7 +34,7 @@ class GrokClientTest {
             {"id":12,"reason":"%s"},{"id":12,"reason":"Ton sport favori."},{"id":12,"reason":"doublon"}]}
             """.formatted(key);
         String body = json.writeValueAsString(Map.of("choices", List.of(Map.of("message", Map.of("content", data)))));
-        server.expect(requestTo("https://api.x.ai/v1/chat/completions")).andExpect(method(HttpMethod.POST))
+        server.expect(requestTo("https://api.grok.com/v1/chat/completions")).andExpect(method(HttpMethod.POST))
             .andExpect(header("Authorization", "Bearer " + key))
             .andExpect(jsonPath("$.model").value("modele-test"))
             .andExpect(content().string(not(containsString(key))))
