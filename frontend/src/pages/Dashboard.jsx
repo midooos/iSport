@@ -162,7 +162,22 @@ function Dashboard() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
-    const message = location.state?.message;
+
+    // Le message de confirmation n'est affiché qu'à l'utilisateur qui vient de créer l'événement
+    const [message] = useState(() => {
+        const state = location.state;
+        if (state?.message && state.userId === user?.id) {
+            return state.message;
+        }
+        return null;
+    });
+
+    // On efface le message de l'historique pour qu'il ne revienne pas au rechargement ni au bouton Retour
+    useEffect(() => {
+        if (location.state?.message) {
+            navigate(location.pathname, { replace: true, state: null });
+        }
+    }, [location.state, location.pathname, navigate]);
 
     // Les événements
     const [events, setEvents] = useState([]);
