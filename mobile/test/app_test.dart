@@ -289,7 +289,13 @@ void main() {
 
     expect(find.text('Historique et statistiques'), findsOneWidget);
     expect(find.text('Inscriptions'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(Card, 'Inscriptions'),
+        matching: find.text('3'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('football'), findsOneWidget);
     expect(find.text('Foot à 5'), findsOneWidget);
   });
