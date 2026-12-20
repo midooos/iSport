@@ -4,9 +4,11 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -54,5 +56,17 @@ public class EventController {
     @PostMapping("/{id}/leave")
     public EventResponse leave(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
         return eventService.leave(id, userId);
+    }
+
+    @PutMapping("/{id}")
+    public EventResponse update(@PathVariable Long id, @Valid @RequestBody CreateEventRequest request,
+                                @AuthenticationPrincipal Long userId) {
+        return eventService.update(id, request, userId);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancel(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
+        eventService.cancel(id, userId);
     }
 }

@@ -1,0 +1,455 @@
+@font-face {
+  font-family: "Home Inter";
+  src: url("/home/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Home Montserrat";
+  src: url("/home/montserrat.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.public-home {
+  --forest: #0c4133;
+  --gold: #ffc642;
+  --gutter: clamp(1rem, 2.5vw, 2rem);
+  --heading: "Home Montserrat", Arial, sans-serif;
+  color: #0a342b;
+  background: #fbf7f0;
+  font: 450 clamp(1rem, 1.6vw, 1.25rem)/1.35 "Home Inter", sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.home-wrap {
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.public-home :is(h1, h2),
+.home-brand,
+.home-sport-grid button {
+  font: italic 900 clamp(1.6rem, 3.9vw, 3.1rem)/1.12 var(--heading);
+  letter-spacing: -0.044em;
+}
+
+.home-header,
+.home-header nav,
+.public-home footer .home-wrap,
+.home-events-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.home-header {
+  min-height: clamp(4.25rem, 6.9vw, 5.5rem);
+  padding-block: 0.6rem;
+}
+
+.home-brand {
+  font-size: clamp(2rem, 4.3vw, 3.5rem);
+  line-height: 1;
+  padding-inline-start: 0.1em;
+  transform: skew(-3deg);
+}
+
+.home-brand span {
+  position: relative;
+  display: inline-block;
+  width: 0.32em;
+  color: transparent;
+}
+
+.home-brand span::before,
+.home-brand span::after {
+  position: absolute;
+  content: "";
+  left: 0.05em;
+  bottom: 0.14em;
+  width: 0.21em;
+  height: 0.55em;
+  background: #0a342b;
+  transform: skew(-10deg);
+}
+
+.home-brand span::after {
+  bottom: 0.72em;
+  left: 0.16em;
+  width: 0.225em;
+  height: 0.225em;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.home-header nav {
+  gap: 3vw;
+  font-weight: 790;
+}
+
+.home-header nav a:first-child {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-header nav a:first-child:hover {
+  text-decoration: underline;
+}
+
+.home-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9em;
+  padding: 0.63em 1.22em;
+  border-radius: 0.52em;
+  background: var(--forest);
+  color: white;
+  text-decoration: none;
+  font-weight: 770;
+  line-height: 1.2;
+}
+
+.home-cta:hover {
+  filter: brightness(1.15);
+}
+
+.home-hero {
+  color: white;
+  background:
+    linear-gradient(90deg, #0a392e 0%, rgb(10 57 46 / 83%) 21%, transparent 57%),
+    url("/home/court.webp") 50% 36% / cover #0a392e;
+}
+
+.home-hero .home-wrap {
+  min-height: clamp(20rem, 39vw, 34rem);
+  padding-block: 2.25rem;
+  padding-inline-start: clamp(1.25rem, 3.3vw, 2.75rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.public-home h1 {
+  font-size: clamp(2rem, 5.4vw, 4.375rem);
+  line-height: 1.06;
+}
+
+.home-hero h1 span {
+  display: block;
+  color: var(--gold);
+}
+
+.home-hero p {
+  margin: 0.65em 0 1.15em;
+  font-size: clamp(1rem, 2.1vw, 1.7rem);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.home-hero .home-cta {
+  color: #083529;
+  background: var(--gold);
+  font-size: clamp(0.93rem, 1.8vw, 1.4rem);
+  padding-block: 0.8em;
+}
+
+.home-cta svg {
+  width: 1.18em;
+  flex-shrink: 0;
+}
+
+.home-hero .home-cta:focus-visible {
+  outline-color: white;
+}
+
+.home-events {
+  padding-block: clamp(1.75rem, 3.25vw, 2.75rem) clamp(2.25rem, 5.1vw, 4.25rem);
+  scroll-margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.home-events:focus-visible {
+  outline-offset: -4px;
+}
+
+.home-events-header,
+.home-sports h2 {
+  margin-bottom: clamp(1.25rem, 2.9vw, 2.375rem);
+}
+
+.home-events button {
+  padding: 0.5em 0;
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  background: none;
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.home-event-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.65rem, 1.7vw, 1.4rem);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.home-event {
+  background: white;
+  box-shadow: 0 2px 5px #44300f1a;
+  border-radius: 0.8em;
+  display: flex;
+  align-items: center;
+  gap: min(1.55vw, 1.25rem);
+  padding: min(1.7vw, 1.4rem);
+  min-height: min(12.8vw, 10.5rem);
+  font-size: clamp(0.875rem, 1.64vw, 1.35rem);
+}
+
+.home-event time {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 4.25em;
+  padding-block: 0.45em;
+  line-height: 1.16;
+  gap: 0.15em;
+  border-radius: 0.65em;
+  background: linear-gradient(120deg, #ffda79, #ffe191);
+  font-weight: 850;
+  text-transform: uppercase;
+}
+
+.home-event b {
+  font-size: 2.15em;
+  font-weight: 900;
+}
+
+.home-event div {
+  padding-left: min(1.6vw, 1.3rem);
+  border-left: 1px solid #c8c1b7;
+  min-width: 0;
+}
+
+.home-event h3 {
+  font: 850 1.36em/1.12 "Home Inter", sans-serif;
+  letter-spacing: -0.035em;
+}
+
+.home-event p {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-block: 0.42em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.home-event p svg {
+  flex-shrink: 0;
+  width: 0.95em;
+}
+
+.home-event strong {
+  color: #086925;
+  font-size: 1.1em;
+  font-weight: 780;
+}
+
+.home-sports {
+  padding-bottom: clamp(2rem, 3.8vw, 3.125rem);
+}
+
+.home-sport-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: min(1.1vw, 0.9rem);
+  margin-inline: -0.7vw;
+}
+
+.home-sport-grid button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  border: 0;
+  border-radius: 0.42em;
+  padding: 0.55em;
+  cursor: pointer;
+  background: var(--forest);
+  color: white;
+  aspect-ratio: 0.69;
+  font-size: clamp(1.15rem, 2.7vw, 2.25rem);
+}
+
+.home-sport-grid img,
+.home-sport-grid button::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+
+.home-sport-grid button::after {
+  content: "";
+  background: linear-gradient(transparent 66%, rgb(4 15 13 / 91%));
+}
+
+.home-sport-grid span {
+  background: white;
+  color: #0a342b;
+  display: grid;
+  place-items: center;
+  width: 1.22em;
+  height: 1.22em;
+  border-radius: 50%;
+}
+
+.home-sport-grid svg {
+  width: 62%;
+  transform: rotate(-45deg);
+}
+
+.home-sport-grid button:is(:hover, :focus-visible, [aria-pressed=true]) span {
+  background: var(--gold);
+}
+
+.home-sport-grid button[aria-pressed=true] {
+  outline: 3px solid var(--forest);
+  outline-offset: 2px;
+}
+
+.home-guide {
+  text-align: center;
+  background: #e6ecdf;
+  padding-block: clamp(1.5rem, 2.5vw, 2rem);
+}
+
+.home-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 1.2em 0;
+  padding: 0;
+  font-size: clamp(1rem, 2.13vw, 1.75rem);
+  font-weight: 820;
+}
+
+.home-steps li {
+  position: relative;
+}
+
+.home-steps span {
+  position: absolute;
+  left: 20%;
+  top: 0;
+  width: 1.55em;
+  height: 1.55em;
+  line-height: 1.55;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.home-steps svg:first-of-type {
+  display: block;
+  width: 5.55em;
+  margin: 0.25em auto 0.28em;
+  color: var(--forest);
+}
+
+.home-steps svg:nth-of-type(2) {
+  position: absolute;
+  right: -0.6em;
+  width: 1.2em;
+  top: 1.4em;
+}
+
+.home-guide .home-cta {
+  padding-inline: 2em;
+  font-size: 1.2em;
+}
+
+.public-home footer {
+  color: white;
+  background: #103f33;
+}
+
+.public-home footer .home-wrap {
+  min-height: clamp(4.25rem, 6.6vw, 5.5rem);
+}
+
+.public-home footer .home-brand {
+  font-size: 1.85em;
+}
+
+.public-home footer .home-brand span::before {
+  background: white;
+}
+
+@media (min-width: 1400px) {
+  .home-sport-grid { margin-inline: -0.6rem; }
+  .home-hero { background-position: 50% 25%; }
+}
+
+@media (max-width: 800px) {
+  .home-event-list { grid-template-columns: 1fr; }
+  .home-event { gap: 1em; padding: 1em; font-size: 1rem; }
+  .home-event div { padding-left: 1em; }
+  .home-steps span { left: 12%; }
+  .home-hero p { max-width: 48%; }
+  .home-hero .home-cta { gap: 0.5em; padding-inline: 0.85em; }
+}
+
+@media (max-width: 660px) {
+  .home-header { min-height: 3.75rem; }
+  .home-header nav { font-size: clamp(0.75rem, 3.4vw, 1rem); }
+  .home-header .home-cta { padding: 0.85em; }
+  .home-brand { font-size: clamp(1.5rem, 7.7vw, 2.25rem); }
+  .home-hero {
+    background-image:
+      linear-gradient(0deg, #09382e 17%, rgb(9 56 46 / 86%) 32%, transparent 68%),
+      linear-gradient(90deg, rgb(4 42 33 / 65%), transparent 80%),
+      url("/home/court.webp");
+    background-position: 71% top;
+    background-size: cover, cover, auto 83%;
+    background-repeat: no-repeat;
+  }
+  .home-hero .home-wrap {
+    min-height: clamp(25rem, 109vw, 31rem);
+    justify-content: flex-end;
+    padding: 2rem var(--gutter);
+  }
+  .public-home h1 { font-size: clamp(1.82rem, 9.65vw, 3.2rem); }
+  .home-hero p { max-width: none; font-size: clamp(0.96rem, 4vw, 1.2rem); text-wrap: balance; }
+  .home-hero .home-cta { font-size: clamp(0.825rem, 3.95vw, 1.1rem); }
+  .home-sport-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin: 0; }
+  .home-sport-grid button { font-size: clamp(1.1rem, 5.1vw, 1.65rem); }
+  .home-steps { grid-template-columns: 1fr; gap: 1.15rem; margin: 1.6rem auto; width: fit-content; }
+  .home-steps li { display: flex; align-items: center; gap: 0.65rem; text-align: left; }
+  .home-steps span { position: static; flex-shrink: 0; text-align: center; }
+  .home-steps svg:first-of-type { width: 4.5em; margin: 0; }
+  .home-steps svg:nth-of-type(2) { display: none; }
+}
+
+@media (max-width: 370px) {
+  .public-home { --gutter: 0.75rem; }
+  .home-event { font-size: 0.9rem; }
+  .home-steps { font-size: 0.9rem; }
+  .home-header nav { gap: 0.65em; }
+}

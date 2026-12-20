@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.isport.dto.CreateEventRequest;
 import com.isport.dto.EventResponse;
 import com.isport.dto.MyEventsResponse;
+import com.isport.dto.PublicEventResponse;
 import com.isport.entity.Event;
 import com.isport.entity.User;
 import com.isport.exception.ApiException;
@@ -57,6 +59,9 @@ public class EventService {
         Event event = eventRepository.findByIdForUpdate(eventId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
 
+        if (!event.getStartsAt().isAfter(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Cet événement a déjà commencé");
+        }
         if (event.getParticipants().stream().anyMatch(user -> currentUserId.equals(user.getId()))) {
             throw new ApiException(HttpStatus.CONFLICT, "Vous participez déjà à cet événement");
         }
@@ -104,6 +109,46 @@ public class EventService {
         Collections.reverse(past);
 
         return new MyEventsResponse(upcoming, past);
+    // Même verrou que join/leave pour vérifier la capacité et l'annulation sans course.
+    private Event lockOwnedEvent(Long id, Long userId) {
+        Event event = eventRepository.findByIdForUpdate(id)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        if (event.getOrganizer() == null || !userId.equals(event.getOrganizer().getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Seul l'organisateur peut modifier ou annuler cet événement");
+        }
+        if (!event.getStartsAt().isAfter(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Cet événement a déjà commencé");
+        }
+        return event;
+    }
+
+    @Transactional
+    public EventResponse update(Long id, CreateEventRequest request, Long userId) {
+        Event event = lockOwnedEvent(id, userId);
+        LocalDateTime start = LocalDateTime.of(request.date(), request.time());
+        if (!start.isAfter(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La date de l'événement est déjà passée");
+        }
+        if (request.maxParticipants() < event.getParticipants().size()) {
+            throw new ApiException(HttpStatus.CONFLICT, "La capacité est inférieure au nombre d'inscrits");
+        }
+        event.setTitle(request.title().trim());
+        event.setSport(request.sport().trim());
+        event.setStartsAt(start);
+        event.setPlace(request.location().trim());
+        event.setMaxParticipants(request.maxParticipants());
+        return EventResponse.from(event, userId);
+    }
+
+    @Transactional
+    public void cancel(Long id, Long userId) {
+        lockOwnedEvent(id, userId).cancel();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PublicEventResponse> publicPreview(String sport) {
+        String key = sport == null || sport.isBlank() ? null : Event.toSportKey(sport);
+        return eventRepository.publicPreview(LocalDateTime.now(), key, Pageable.ofSize(3));
     }
 
     // US-06 et US-15 : événements à venir, éventuellement filtrés par sport

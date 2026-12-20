@@ -1,5 +1,5 @@
 
-const TOKEN_KEY = "isport_token";
+export const TOKEN_KEY = "isport_token";
 
 function apiError(message, status) {
   const error = new Error(message);
@@ -57,6 +57,12 @@ export async function readJsonResponse(response, fallbackMessage) {
   }
 
   return data;
+}
+
+export async function getPublicEvents(sport, signal) {
+  const query = sport ? "?" + new URLSearchParams({ sport }) : "";
+  const response = await requestApi("/api/public/events" + query, { signal });
+  return readJsonResponse(response, "Impossible de charger les rencontres.");
 }
 
 // Vérifier si le backend répond

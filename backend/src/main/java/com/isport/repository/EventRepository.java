@@ -5,15 +5,30 @@ import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.isport.dto.PublicEventResponse;
 import com.isport.entity.Event;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
+
+    boolean existsByIdAndParticipants_Id(Long id, Long userId);
+
+    // Projection publique sans compte, liste de participants ni état personnel.
+    @Query("""
+        select new com.isport.dto.PublicEventResponse(
+            e.title, e.sport, e.startsAt, e.place, e.maxParticipants - size(e.participants))
+        from Event e
+        where e.startsAt > :now and (:sportKey is null or e.sportKey = :sportKey)
+        order by e.startsAt, e.id
+        """)
+    List<PublicEventResponse> publicPreview(
+        @Param("now") LocalDateTime now, @Param("sportKey") String sportKey, Pageable limit);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Event e where e.id = :id")

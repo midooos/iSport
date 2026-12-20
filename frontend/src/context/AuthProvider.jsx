@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
-import { clearToken, login as apiLogin, setToken } from '../services/api.js'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { clearToken, getToken, login as apiLogin, setToken, TOKEN_KEY } from '../services/api.js'
 import { AuthContext } from './AuthContext.js'
 
 const USER_KEY = 'isport_user'
@@ -15,6 +15,18 @@ function readStoredUser() {
 // Garde l'utilisateur connecté et son token (stockés dans le navigateur)
 function AuthProvider({ children }) {
   const [user, setUser] = useState(readStoredUser)
+  const [session, setSession] = useState(0)
+
+  useEffect(() => {
+    // Une connexion ou déconnexion dans un autre onglet invalide aussi les vues privées ouvertes.
+    function sync(event) {
+      if (event.key !== null && event.key !== USER_KEY && event.key !== TOKEN_KEY) return
+      setUser(getToken() ? readStoredUser() : null)
+      setSession(previous => previous + 1)
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
 
   const login = useCallback(async (email, password) => {
     const data = await apiLogin({ email, password })
@@ -25,6 +37,7 @@ function AuthProvider({ children }) {
       // stockage indisponible
     }
     setUser(data.user)
+    setSession(previous => previous + 1)
   }, [])
 
   const logout = useCallback(() => {
@@ -39,7 +52,7 @@ function AuthProvider({ children }) {
 
   const value = useMemo(() => ({ user, login, logout }), [user, login, logout])
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider key={session} value={value}>{children}</AuthContext.Provider>
 }
 
 export default AuthProvider

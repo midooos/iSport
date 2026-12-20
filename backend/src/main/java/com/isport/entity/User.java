@@ -49,4 +49,13 @@ public class User {
     public String getPasswordHash() {
         return passwordHash;
     }
+
+    public void updateProfile(String login, String email) {
+        this.login = login;
+        this.email = email;
+    }
+
+    public void changePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
 }
