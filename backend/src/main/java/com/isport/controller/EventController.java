@@ -58,6 +58,16 @@ public class EventController {
         return eventService.findParticipants(id);
     }
 
+    @GetMapping("/{id}")
+    public EventResponse detail(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
+        return eventService.findById(id, userId);
+    }
+
+    @GetMapping("/{id}/participants")
+    public List<ParticipantResponse> participants(@PathVariable Long id) {
+        return eventService.findParticipants(id);
+    }
+
     // POST /api/events : route protégée (token obligatoire, voir SecurityConfig)
     // 201 + l'objet événement, 400 si un champ est invalide, 401 si pas connecté
     @PostMapping
