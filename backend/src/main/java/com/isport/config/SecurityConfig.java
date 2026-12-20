@@ -2,6 +2,7 @@ package com.isport.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -14,7 +15,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import com.isport.security.JwtAuthFilter;
 import com.isport.security.JwtService;
 
-// Les routes /api/health et /api/auth/** sont publiques, les autres demandent un token JWT valide.
+// Seul l'aperçu en lecture de l'accueil s'ajoute aux routes publiques de santé et de connexion.
 @Configuration
 public class SecurityConfig {
 
@@ -25,6 +26,7 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/health", "/api/auth/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/events").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(handling -> handling
                 .authenticationEntryPoint((request, response, e) -> {

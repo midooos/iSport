@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Badge from "../components/Badge.jsx";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
+import { Pin } from "../components/HomeIllustrations.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { getAssistantData } from "../services/assistantApi.js";
 import { joinEvent } from "../services/eventApi.js";
@@ -59,7 +60,7 @@ function Suggestion({ event, reason, pending, onJoin }) {
       <div className="event__body">
         <h3 className="event__title">{event.title}</h3>
         <p className="event__sport">{event.sport}</p>
-        <p className="event__place">{event.location}, à {event.time}</p>
+        <p className="event__place"><Pin /><span>{event.location}, à {event.time}</span></p>
         <p>{reason}</p>
       </div>
       <div className="event__status">

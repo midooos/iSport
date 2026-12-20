@@ -60,13 +60,20 @@
   align-items: center;
   gap: .25rem;
   padding: .7rem .75rem .7rem 1.1rem;
-  background: var(--ink);
-  color: white;
+  background: var(--paper);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
 }
-.coach-logo { display: flex; color: var(--accent); }
-.coach-head h2 { margin-inline: .35rem auto; font-size: 1.12rem; }
+.coach-logo {
+  display: flex;
+  padding: .35rem;
+  background: var(--court-dark);
+  color: var(--accent);
+  border-radius: 50%;
+}
+.coach-head h2 { margin-inline: .35rem auto; font: italic 900 1.1rem/1.2 var(--heading); letter-spacing: -0.04em; }
 .coach-head button, .coach form button { height: 2.4rem; width: 2.4rem; border-radius: 50%; flex: none; }
-.coach-head button:hover { background: #ffffff21; }
+.coach-head button:hover { background: var(--chalk); }
 .coach-thread {
   flex: 1;
   overflow: auto;
@@ -75,15 +82,16 @@
   scroll-padding-block: 1rem;
 }
 .coach-intro { margin: .45rem 0 1rem; max-width: 21rem; }
-.coach-intro h3 { font-size: 1.35rem; margin-bottom: .45rem; }
+.coach-intro h3 { font: italic 900 1.55rem/1.1 var(--heading); letter-spacing: -0.04em; margin-bottom: .45rem; }
 .coach .coach-example {
   margin-top: .9rem;
   padding: .6rem .85rem;
-  border: 1px dashed var(--court);
-  color: var(--court-dark);
+  border: none;
+  color: var(--ink);
   border-radius: .75rem;
   font-size: .94rem;
-  background: var(--paper);
+  font-weight: 750;
+  background: var(--accent);
 }
 .coach-turn { margin: .8rem 0; }
 .coach-user, .coach-reply, .coach-error, .coach-success {
@@ -94,7 +102,7 @@
   max-width: 95%;
   margin-bottom: .6rem;
 }
-.coach-user { background: var(--court); color: white; margin-left: auto; border-radius: .95rem .95rem .2rem .95rem; }
+.coach-user { background: var(--court-dark); color: white; margin-left: auto; border-radius: .95rem .95rem .2rem .95rem; }
 .coach-error { color: var(--ember); background: var(--ember-bg); }
 .coach-success { background: var(--turf-bg); }
 .coach-note, .coach-why, .coach-reply small { font-size: .87rem; color: #486357; }
@@ -106,6 +114,7 @@
   padding: .9rem;
   border-radius: .9rem;
   margin: .65rem 0;
+  box-shadow: var(--shadow);
 }
 .coach-meta, .coach-bottom, .coach-links, .coach-sport {
   display: flex;
@@ -115,30 +124,30 @@
   font-size: .9rem;
 }
 .coach-meta span { background: var(--turf-bg); color: var(--court-dark); border-radius: 2rem; padding: .15rem .6rem; flex: none; }
-.coach h4 { font: 700 1.04rem var(--font-display); margin: .45rem 0 .25rem; }
+.coach h4 { font: 810 1.04rem var(--font-display); margin: .45rem 0 .25rem; }
 .coach-match time { font-weight: 650; }
 .coach-why { margin: .45rem 0 .7rem; }
 .coach summary, .coach .coach-clear, .coach-links button { color: var(--court-dark); cursor: pointer; font-weight: 650; padding-block: .5rem; }
-.coach .coach-join, .coach form button { background: var(--court); color: white; }
+.coach .coach-join, .coach form button { background: var(--court-dark); color: white; }
 .coach .coach-join { padding: .55rem .9rem; border-radius: var(--radius-s); }
-.coach .coach-join:hover, .coach form button:hover { background: var(--court-dark); }
-.coach-periods, .coach-actions { display: flex; gap: .3rem; font-size: .87rem; flex-wrap: wrap; }
+.coach .coach-join:hover, .coach form button:hover { background: var(--court); }
+.coach-periods, .coach-actions { display: flex; gap: .3rem; font-size: .86rem; flex-wrap: wrap; }
 .coach-periods button, .coach-actions button { flex: auto; padding: .48rem .28rem; border-radius: .65rem; }
-.coach-actions button { border: 1px solid var(--line); }
+.coach-actions button { border: 1px solid var(--line); background: #f0f4eb; color: var(--ink); font-weight: 750; }
 .coach-periods { background: var(--chalk); border-radius: .65rem; gap: 0; }
 .coach-periods button:hover, .coach-actions button:hover, .coach .coach-example:hover { background: var(--turf-bg); }
-.coach-periods button[aria-pressed=true] { background: var(--ink); color: white; }
+.coach-periods button[aria-pressed=true] { background: var(--accent); color: var(--ink); }
 .coach-range { margin: .7rem 0; font-size: .9rem; }
-.coach-columns { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: .75rem; gap: .5rem; }
+.coach-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: .75rem; gap: .5rem; }
 .coach-totals { display: flex; flex-direction: column; padding: .65rem; background: var(--turf-bg); border-radius: .65rem; font-size: .87rem; }
 .coach-totals + .coach-totals { background: #fff6d9; }
 .coach-totals h4 { font-size: .9rem; margin: 0; }
-.coach-totals strong { font-size: 1.7rem; }
+.coach-totals strong { font-weight: 880; font-size: 1.7rem; }
 .coach-sport span { margin-right: auto; text-transform: capitalize; }
-.coach-sport meter { width: 45%; }
+.coach-sport meter { width: 45%; min-width: 0; }
 .coach-stats details div { margin-block: .3rem; }
 .coach-tools { border-top: 1px solid var(--line); background: white; padding: .75rem .85rem .55rem; }
-.coach form { display: flex; background: var(--chalk); padding: .35rem; border: 1px solid var(--line); border-radius: 2rem; margin: .65rem 0 .4rem; }
+.coach form { display: flex; background: var(--chalk); padding: .35rem; border: 1px solid var(--line); border-radius: .85rem; margin: .65rem 0 .4rem; }
 .coach form:focus-within { border-color: var(--court); box-shadow: 0 0 0 2px var(--turf-bg); }
 .coach input { flex: 1; min-width: 0; border: none; background: none; outline: 0; font: inherit; color: inherit; padding: 0 .65rem; }
 .coach .coach-privacy { text-align: center; font-size: .76rem; color: #52675c; }
@@ -147,5 +156,8 @@
   .coach-actions, .coach-periods { font-size: .8rem; }
   .coach-actions button { gap: .2rem; }
   .coach-stats { padding: .55rem; }
+  .coach-head h2 { font-size: 1rem; }
+  .coach-bottom, .coach-meta { flex-wrap: wrap; }
+  .coach-totals { padding: .5rem; }
   .coach form { margin: .35rem 0; }
 }
