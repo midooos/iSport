@@ -37,7 +37,7 @@ function Activity({ stats }) {
       <h2 className="profile__title">Mon activité</h2>
       <dl className="profile__details">
         <div className="profile__item"><dt>Rejoints</dt><dd>{stats.joined}</dd></div>
-        <div className="profile__item"><dt>Réalisés</dt><dd>{stats.completed}</dd></div>
+        <div className="profile__item"><dt>Dont rencontres commencées</dt><dd>{stats.completed}</dd></div>
         <div className="profile__item"><dt>Créés</dt><dd>{stats.created}</dd></div>
       </dl>
       {stats.joined === 0 && <p>Tes graphiques apparaîtront après ta première inscription.</p>}
@@ -87,6 +87,11 @@ export default function Assistant() {
     setItems(null);
     setRevision(value => value + 1);
   }
+
+  useEffect(() => {
+    window.addEventListener("isport:assistant-join", refresh);
+    return () => window.removeEventListener("isport:assistant-join", refresh);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();

@@ -24,6 +24,24 @@ public interface ActivityRepository extends Repository<Event, Long> {
 
     @Query("""
         select e.sportKey as sport, count(e) as total,
+               sum(case when e.startsAt <= :now then 1 else 0 end) as completed
+        from Event e join e.participants p
+        where p.id = :userId and e.startsAt >= :start and e.startsAt < :end
+        group by e.sportKey order by count(e) desc, e.sportKey
+        """)
+    List<SportCount> registrations(Long userId, LocalDateTime start, LocalDateTime end, LocalDateTime now);
+
+    @Query("""
+        select e.sportKey as sport, count(e) as total,
+               sum(case when e.startsAt <= :now then 1 else 0 end) as completed
+        from Event e
+        where e.organizer.id = :userId and e.startsAt >= :start and e.startsAt < :end
+        group by e.sportKey order by count(e) desc, e.sportKey
+        """)
+    List<SportCount> organized(Long userId, LocalDateTime start, LocalDateTime end, LocalDateTime now);
+
+    @Query("""
+        select e.sportKey as sport, count(e) as total,
                sum(case when e.startsAt < :now then 1 else 0 end) as completed
         from Event e join e.participants p
         where p.id = :userId

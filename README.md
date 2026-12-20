@@ -57,15 +57,50 @@ PostgreSQL écoute sur le port `5433`, le back sur `8080` et le front sur `5173`
 
 ## Assistant IA — KAN-117
 
-Une fois connecté, ouvrir **Mon profil → Assistant IA**. Les statistiques sont calculées en base.
-Les recommandations fonctionnent localement sans clé. Pour activer Grok, définir `XAI_API_KEY`
-dans l'environnement du serveur uniquement. `XAI_MODEL` vaut `grok-4.7` par défaut
-([modèle documenté](https://docs.grok.com/developers/models/grok-4.7)).
-Ne jamais utiliser le préfixe `VITE_` pour une clé. Ne pas versionner le fichier `.env`.
+Une fois connecté, cliquer sur les **deux étoiles** en bas à droite. Essayer « Padel à Ariana après 18h »,
+puis « Et à Tunis ? ». **Trouver une rencontre** retire les critères précédents.
+Seul un clic sur **Rejoindre** déclenche une inscription. **Mon activité** affiche
+les inscriptions et les rencontres organisées par date de début. Le lien
+[`/assistant`](http://localhost:5173/assistant) conserve les graphiques de tout l'historique.
 
-L'appel à xAI transmet les fréquences des sports passés et jusqu'à 30 candidats
-(identifiant de rencontre, sport, date et heure). Une erreur ou une réponse inexploitable
-déclenche le classement local. Les tests utilisent un serveur HTTP simulé.
+### Conversation sur le PC avec Ollama
+
+Installer [Ollama](https://docs.ollama.com/windows) sur la machine du serveur.
+Pour une installation portable, ouvrir un terminal PowerShell dans le dossier du binaire.
+Si Ollama tourne déjà, appliquer les variables à son processus puis le relancer.
+
+```powershell
+$env:OLLAMA_HOST = '127.0.0.1:11434'
+$env:OLLAMA_NO_CLOUD = '1'
+.\ollama.exe serve
+```
+
+Depuis un autre terminal, dans le même dossier, exécuter `.\ollama.exe pull qwen3:0.6b`
+une seule fois, puis démarrer Spring et React normalement. Le téléchargement initial
+du [modèle](https://ollama.com/library/qwen3:0.6b) nécessite Internet. L'inférence est locale.
+Tester « Comment débuter au tennis ? », puis « Et pour le service ? ». La mention **Ollama**
+signale une réponse du modèle local. Une première génération peut prendre plus de temps.
+
+Le serveur interroge uniquement la boucle locale pour Ollama. Les trois derniers messages
+de la personne et les critères de la discussion fournissent le contexte. L'historique du chat
+reste en mémoire dans l'onglet et disparaît au rechargement ou au changement de session.
+Les conseils de base par sport et les consignes de service utilisent des réponses vérifiées.
+Les rencontres et les statistiques proviennent toujours de la base. Les raccourcis, les recherches
+et les statistiques restent disponibles en **mode direct** si Ollama est absent, occupé,
+désactivé (`OLLAMA_ENABLED=false`) ou trop lent. Les tests automatisés ne téléchargent aucun modèle.
+
+### Option Grok désactivée par défaut
+
+L'application ne bascule jamais automatiquement vers un service payant. Une clé seule
+n'active aucun appel. Pour un usage strictement gratuit, conserver `XAI_ENABLED=false`.
+L'activation explicite côté Spring avec `XAI_ENABLED=true` et le secret `XAI_API_KEY`
+remplace Ollama par Grok et peut engendrer des frais. Le modèle `XAI_MODEL` par défaut est
+[`grok-4.7`](https://docs.grok.com/developers/models/grok-4.7).
+Ne jamais placer une clé dans le dépôt, le navigateur ou une variable `VITE_`.
+Si cette option est activée, le chat transmet à Grok le nouveau message et des indications
+sur les filtres, sans les messages précédents ni les chiffres du compte.
+L'ancienne page transmet les fréquences sportives et jusqu'à trente candidats
+(identifiant de rencontre, sport, date et heure) pour le classement.
 
 ## Équipe
 

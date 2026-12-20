@@ -165,6 +165,13 @@ function Dashboard() {
 
     // Les événements
     const [events, setEvents] = useState([]);
+    const [revision, setRevision] = useState(0);
+
+    useEffect(() => {
+        const refresh = () => setRevision(value => value + 1);
+        window.addEventListener("isport:assistant-join", refresh);
+        return () => window.removeEventListener("isport:assistant-join", refresh);
+    }, []);
 
     // L'état du chargement
     const [status, setStatus] = useState("loading");
@@ -245,7 +252,7 @@ function Dashboard() {
             ignore = true;
         };
 
-    }, [sport, user, logout, navigate]);
+    }, [sport, user, logout, navigate, revision]);
 
 
     // Vérifier si un sport est choisi

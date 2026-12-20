@@ -17,7 +17,32 @@ Codes utilisés : `400` données invalides, `401` pas connecté ou token invalid
 
 ## Assistant IA — US-26
 
-Deux routes GET sans corps, protégées par JWT (`401` sans session valide).
+Toutes les routes sont protégées par JWT (`401` sans session valide).
+
+### POST /api/assistant/chat
+
+```json
+{"message":"Et à Tunis ?","context":{"topic":"EVENTS","period":"ANY","sport":"Padel","location":"ariana","fromTime":"18:00:00"},"previous":["Du padel à Ariana après 18h"]}
+```
+
+Seul `message` est obligatoire (1 à 400 caractères, hors chaîne vide ou blanche).
+Renvoyer le `context` de la réponse précédente pour affiner la demande.
+`previous` contient jusqu'à trois messages utilisateur de 400 caractères chacun pour Ollama.
+Les entrées invalides donnent `400`. L'identité vient du JWT.
+
+La réponse `200` contient `reply`, `engine` (`OLLAMA`, `GROK` ou `LOCAL` pour les règles directes),
+`context`, `events` et `activity`. Les deux derniers champs sont nuls hors demande correspondante.
+
+- `EVENTS` renvoie jusqu'à cinq propositions disponibles au format de la route de recommandations.
+  Les filtres portent sur le sport, le lieu, la période et l'heure locale de début
+  (`fromTime` inclus, `beforeTime` exclu). « Actualiser » relit la base sans interroger de modèle.
+- `ACTIVITY` renvoie `firstDay` et `lastDay` inclus, puis `registered` et `organized`.
+  Chaque groupe contient `total`, `started`, `upcoming` et `bySport`. Le serveur utilise
+  les dates locales de début des rencontres en cours de validité, du lundi au dimanche pour
+  la semaine et du premier au dernier jour du mois. Une rencontre qui a commencé n'atteste
+  aucune présence. Un organisateur peut aussi être inscrit.
+- Les périodes reconnues sont `TODAY`, `TOMORROW`, `WEEK`, `WEEKEND`, `MONTH`, `ANY` (recherche sans date).
+  L'activité utilise la semaine par défaut. La route de conversation ne modifie aucune inscription.
 
 ### GET /api/assistant/recommendations
 
