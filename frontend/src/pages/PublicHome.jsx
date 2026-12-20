@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import PublicHeader, { RegisterLink, Wordmark } from "../components/PublicHeader.jsx";
 import { getPublicEvents } from "../services/api.js";
 import { Arrow, Pin, Steps } from "../components/HomeIllustrations.jsx";
 import "./PublicHome.css";
@@ -13,18 +13,6 @@ const sports = [
 
 const month = new Intl.DateTimeFormat("fr-FR", { month: "short" });
 const fullDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" });
-
-function Wordmark() {
-  return <span className="home-brand"><span>i</span>Sport</span>;
-}
-
-function RegisterLink({ children = "Créer un compte" }) {
-  return (
-    <Link className="home-cta" to="/register" onClick={() => window.scrollTo(0, 0)}>
-      {children}
-    </Link>
-  );
-}
 
 function EventCard({ event }) {
   const { title, startsAt, location, availablePlaces } = event;
@@ -123,13 +111,7 @@ export default function PublicHome() {
   return (
     <div className="public-home">
       <a className="skip-link" href="#contenu">Aller au contenu</a>
-      <header className="home-wrap home-header">
-        <Wordmark />
-        <nav aria-label="Compte">
-          <Link to="/login">Connexion</Link>
-          <RegisterLink />
-        </nav>
-      </header>
+      <PublicHeader />
 
       <main id="contenu">
         <div className="home-hero">
