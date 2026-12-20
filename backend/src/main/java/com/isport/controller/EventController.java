@@ -1,5 +1,6 @@
 package com.isport.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -35,8 +36,10 @@ public class EventController {
     // Le JwtAuthFilter place l'id de l'utilisateur connecté comme « principal »
     @GetMapping
     public List<EventResponse> list(@RequestParam(required = false) String sport,
+                                    @RequestParam(required = false) LocalDate date,
+                                    @RequestParam(required = false) String location,
                                     @AuthenticationPrincipal Long userId) {
-        return eventService.findUpcoming(sport, userId);
+        return eventService.findUpcoming(sport, date, location, userId);
     }
 
     // POST /api/events : route protégée (token obligatoire, voir SecurityConfig)

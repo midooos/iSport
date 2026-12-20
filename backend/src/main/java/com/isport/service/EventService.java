@@ -1,5 +1,6 @@
 package com.isport.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -131,16 +132,21 @@ public class EventService {
 
     // US-06 et US-15 : événements à venir, éventuellement filtrés par sport
     @Transactional(readOnly = true)
-    public List<EventResponse> findUpcoming(String sport, Long currentUserId) {
+    public List<EventResponse> findUpcoming(String sport, LocalDate date, String location,
+                                             Long currentUserId) {
         LocalDateTime now = LocalDateTime.now();
+        LocalDateTime from = date == null
+            ? now
+            : now.isAfter(date.atStartOfDay()) ? now : date.atStartOfDay();
+        LocalDateTime to = date == null ? null : date.plusDays(1).atStartOfDay();
+        String sportKey = sport == null || sport.isBlank() ? null : Event.toSportKey(sport);
+        String locationPattern = location == null || location.isBlank()
+            ? null
+            : "%" + location.trim() + "%";
 
         // Une seule requête SQL, quel que soit le nombre d'événements et de participants
-        List<EventSummary> rows;
-        if (sport == null || sport.isBlank()) {
-            rows = eventRepository.findUpcoming(now, currentUserId);
-        } else {
-            rows = eventRepository.findUpcomingBySport(Event.toSportKey(sport), now, currentUserId);
-        }
+        List<EventSummary> rows = eventRepository.findUpcoming(
+            from, to, sportKey, locationPattern, currentUserId);
 
         return rows.stream()
             .map(EventResponse::from)

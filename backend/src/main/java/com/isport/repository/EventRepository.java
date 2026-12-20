@@ -51,15 +51,22 @@ public interface EventRepository extends JpaRepository<Event, Long> {
         left join e.organizer o
         """;
 
-    // Événements à venir, du plus proche au plus lointain (index idx_events_starts_at)
-    @Query(UPCOMING_SUMMARY + " where e.startsAt >= :from order by e.startsAt asc, e.id asc")
-    List<EventSummary> findUpcoming(@Param("from") LocalDateTime from, @Param("userId") Long userId);
-
-    // Même chose, pour un seul sport (index idx_events_sport_key_starts_at)
-    @Query(UPCOMING_SUMMARY + " where e.sportKey = :sportKey and e.startsAt >= :from order by e.startsAt asc, e.id asc")
-    List<EventSummary> findUpcomingBySport(@Param("sportKey") String sportKey,
-                                           @Param("from") LocalDateTime from,
-                                           @Param("userId") Long userId);
+    // Événements à venir, du plus proche au plus lointain.
+    // La date utilise l'index starts_at ; le sport utilise sport_key + starts_at.
+    // Une recherche de lieu vide est ignorée et une recherche renseignée est insensible à la casse.
+    @Query(UPCOMING_SUMMARY + """
+         where e.startsAt >= :from
+           and (:to is null or e.startsAt < :to)
+           and (:sportKey is null or e.sportKey = :sportKey)
+           and (:location is null or lower(e.place) like lower(:location))
+         order by e.startsAt asc, e.id asc
+        """)
+    List<EventSummary> findUpcoming(
+        @Param("from") LocalDateTime from,
+        @Param("to") LocalDateTime to,
+        @Param("sportKey") String sportKey,
+        @Param("location") String location,
+        @Param("userId") Long userId);
 
     // Remplit sport_key pour les événements créés avant l'ajout de cette colonne
     @Modifying
