@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Card from "../components/Card.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { getMe } from "../services/api.js";
+import { getAssistantData } from "../services/assistantApi.js";
 
 const AVATARS = [
   { id: "football", label: "Football", emoji: "⚽" },
@@ -26,6 +27,7 @@ export default function Profile() {
   const [selectedAvatar, setSelectedAvatar] = useState(() => readAvatar(user.id));
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
+  const [stats, setStats] = useState(null);
   const avatar = AVATARS.find((option) => option.id === selectedAvatar) ?? AVATARS[0];
 
   const handleAvatarChange = (avatarId) => {
@@ -36,7 +38,12 @@ export default function Profile() {
   // On affiche tout de suite les infos gardées à la connexion, puis on vérifie auprès du back.
   // Si le token n'est plus valable (401), on déconnecte l'utilisateur.
   useEffect(() => {
-    getMe().catch((error) => {
+    Promise.all([
+      getMe(),
+      getAssistantData("analytics")
+    ]).then(([, activity]) => {
+      setStats(activity);
+    }).catch((error) => {
       if (error.status === 401) {
         logout();
         navigate("/login", {
@@ -82,6 +89,27 @@ export default function Profile() {
             <dd>{user.email}</dd>
           </div>
         </dl>
+
+        <section className="profile__activity" aria-labelledby="activity-title">
+          <h3 id="activity-title">Mon activité</h3>
+          {loading && <p role="status">Chargement des statistiques...</p>}
+          {stats && (
+            <dl className="profile__stats">
+              <div className="profile__stat">
+                <dt>Événements rejoints</dt>
+                <dd>{stats.joined}</dd>
+              </div>
+              <div className="profile__stat">
+                <dt>Événements créés</dt>
+                <dd>{stats.created}</dd>
+              </div>
+              <div className="profile__stat">
+                <dt>Rencontres commencées</dt>
+                <dd>{stats.completed}</dd>
+              </div>
+            </dl>
+          )}
+        </section>
 
         <div className="profile__avatar-picker">
           <h3>Choisis ton avatar</h3>
