@@ -68,7 +68,8 @@ function toEvent(event) {
         startsAt: event.date + "T" + event.time,
         joined: event.participantsCount ?? 0,
         max: event.maxParticipants,
-        joinedByMe: event.joined ?? false
+        joinedByMe: event.joined ?? false,
+        organizerId: event.organizer?.id ?? null
     };
 }
 
@@ -124,6 +125,23 @@ export async function fetchUpcomingEvents(sport) {
         throw new Error("La liste des événements reçue est invalide.");
     }
     return data.map(toEvent);
+}
+
+export async function fetchMyEvents() {
+    const response = await requestApi("/api/users/me/events", {
+        headers: authHeaders()
+    });
+
+    const data = await readJsonResponse(response, "Impossible de charger ton historique.");
+
+    if (!Array.isArray(data.upcoming) || !Array.isArray(data.past)) {
+        throw new Error("L'historique reçu est invalide.");
+    }
+
+    return {
+        upcoming: data.upcoming.map(toEvent),
+        past: data.past.map(toEvent)
+    };
 }
 
 // ======================================

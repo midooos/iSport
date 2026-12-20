@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Card from "../components/Card.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { getMe } from "../services/api.js";
@@ -82,6 +82,10 @@ export default function Profile() {
             <dd>{user.email}</dd>
           </div>
         </dl>
+
+        <Link className="btn btn--secondary profile__history-link" to="/profile/events">
+          Voir mon historique
+        </Link>
 
         <div className="profile__avatar-picker">
           <h3>Choisis ton avatar</h3>
