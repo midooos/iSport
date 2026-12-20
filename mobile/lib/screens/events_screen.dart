@@ -104,10 +104,6 @@ class _EventsScreenState extends State<EventsScreen> {
           ];
         });
       }
-
-      void _openChat(Event event) {
-        Navigator.of(context).pushNamed(AppRoutes.chat, arguments: event);
-      }
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.isUnauthorized) {
@@ -120,6 +116,10 @@ class _EventsScreenState extends State<EventsScreen> {
     } finally {
       if (mounted) setState(() => _pendingId = null);
     }
+  }
+
+  void _openChat(Event event) {
+    Navigator.of(context).pushNamed(AppRoutes.chat, arguments: event);
   }
 
   void _clearFilters() {
