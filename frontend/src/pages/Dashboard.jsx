@@ -345,46 +345,6 @@ function Dashboard() {
 
     }
 
-    if (!user) {
-        return (
-            <section className="guest-home" aria-labelledby="guest-home-title">
-                <div className="guest-home__intro">
-                    <p className="guest-home__eyebrow">iSport · rencontres locales</p>
-                    <h1 id="guest-home-title">Trouve ta prochaine partie.</h1>
-                    <p className="guest-home__description">
-                        Rejoins une rencontre près de chez toi, ou propose la tienne.
-                    </p>
-                    <div className="guest-home__actions">
-                        <Link className="guest-home__primary" to="/register">
-                            Créer un compte
-                        </Link>
-                        <Link className="guest-home__login" to="/login">
-                            J’ai déjà un compte
-                        </Link>
-                    </div>
-                </div>
-
-                <aside className="guest-home__guide" aria-labelledby="guest-home-guide-title">
-                    <h2 id="guest-home-guide-title">Pour commencer</h2>
-                    <ol>
-                        <li>
-                            <span>01</span>
-                            <p>Crée ton compte iSport.</p>
-                        </li>
-                        <li>
-                            <span>02</span>
-                            <p>Choisis une rencontre et vérifie les places.</p>
-                        </li>
-                        <li>
-                            <span>03</span>
-                            <p>Rejoins le groupe et rendez-vous sur le terrain.</p>
-                        </li>
-                    </ol>
-                </aside>
-            </section>
-        );
-    }
-
 
     // ======================================
     // 8. AFFICHAGE DE LA PAGE

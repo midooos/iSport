@@ -59,6 +59,12 @@ export async function readJsonResponse(response, fallbackMessage) {
   return data;
 }
 
+export async function getPublicEvents(sport, signal) {
+  const query = sport ? "?" + new URLSearchParams({ sport }) : "";
+  const response = await requestApi("/api/public/events" + query, { signal });
+  return readJsonResponse(response, "Impossible de charger les rencontres.");
+}
+
 // Vérifier si le backend répond
 export async function getHealth() {
   const response = await requestApi("/api/health");

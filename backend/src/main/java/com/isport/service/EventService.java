@@ -3,12 +3,14 @@ package com.isport.service;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.isport.dto.CreateEventRequest;
 import com.isport.dto.EventResponse;
+import com.isport.dto.PublicEventResponse;
 import com.isport.entity.Event;
 import com.isport.entity.User;
 import com.isport.exception.ApiException;
@@ -119,6 +121,12 @@ public class EventService {
     @Transactional
     public void cancel(Long id, Long userId) {
         lockOwnedEvent(id, userId).cancel();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PublicEventResponse> publicPreview(String sport) {
+        String key = sport == null || sport.isBlank() ? null : Event.toSportKey(sport);
+        return eventRepository.publicPreview(LocalDateTime.now(), key, Pageable.ofSize(3));
     }
 
     // US-06 et US-15 : événements à venir, éventuellement filtrés par sport

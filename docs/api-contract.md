@@ -15,6 +15,17 @@ Ce document dit au front et au back comment ils se parlent .
 
 Codes utilisés : `400` données invalides, `401` pas connecté ou token invalide, `404` introuvable, `409` conflit (déjà inscrit, événement complet, email déjà utilisé).
 
+## Accueil public
+
+### GET /api/public/events
+
+Sans session, cette route retourne au maximum trois événements futurs non annulés, par date
+de début puis par identifiant. Le paramètre facultatif `sport` filtre avant la limite,
+sans tenir compte de la casse. Pour le basket, utiliser `?sport=Basketball`.
+Chaque élément contient `title`, `sport`, `startsAt` (date et heure locales ISO),
+`location` et `availablePlaces` (zéro si complet). Une liste vide indique qu'il n'y a
+aucune rencontre correspondante. La liste complète et les actions nécessitent toujours un JWT.
+
 ## Assistant IA — US-26
 
 Toutes les routes sont protégées par JWT (`401` sans session valide).
