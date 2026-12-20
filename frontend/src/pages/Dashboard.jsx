@@ -70,7 +70,9 @@ function EventCard(props) {
             <div className="event__body">
 
                 <h2 className="event__title">
-                    {event.title}
+                    <Link to={"/events/" + event.id}>
+                        {event.title}
+                    </Link>
                 </h2>
 
                 <p className="event__sport">

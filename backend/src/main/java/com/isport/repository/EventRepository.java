@@ -12,12 +12,21 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.isport.dto.ParticipantResponse;
 import com.isport.dto.PublicEventResponse;
 import com.isport.entity.Event;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
 
     boolean existsByIdAndParticipants_Id(Long id, Long userId);
+
+    @Query("""
+        select new com.isport.dto.ParticipantResponse(u.id, u.login)
+        from Event e join e.participants u
+        where e.id = :eventId
+        order by u.login asc
+        """)
+    List<ParticipantResponse> findParticipants(@Param("eventId") Long eventId);
 
     // Projection publique sans compte, liste de participants ni état personnel.
     @Query("""

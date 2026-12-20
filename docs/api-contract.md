@@ -175,6 +175,22 @@ Renvoie les événements à venir, triés par date (du plus proche au plus loint
 - `200` : une liste d'objets événement
 - `401` : pas connecté
 
+### GET /api/events/{id} (connecté) — KAN-78
+
+Renvoie l'objet événement complet pour la page détail.
+
+- `200` : l'objet événement
+- `401` : pas connecté
+- `404` : événement absent ou annulé
+
+### GET /api/events/{id}/participants (connecté) — KAN-78
+
+Renvoie les participants triés par nom d'utilisateur. Chaque élément contient `id` et `login`.
+
+- `200` : une liste de participants, éventuellement vide
+- `401` : pas connecté
+- `404` : événement absent ou annulé
+
 ### Application mobile — KAN-107 et KAN-108
 
 Le client Flutter combine `sport`, `date` (jour local au format `2026-12-05`) et `location`

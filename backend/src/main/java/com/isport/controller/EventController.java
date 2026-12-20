@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.isport.dto.CreateEventRequest;
 import com.isport.dto.EventResponse;
+import com.isport.dto.ParticipantResponse;
 import com.isport.service.EventService;
 
 import jakarta.validation.Valid;
@@ -37,6 +38,16 @@ public class EventController {
     public List<EventResponse> list(@RequestParam(required = false) String sport,
                                     @AuthenticationPrincipal Long userId) {
         return eventService.findUpcoming(sport, userId);
+    }
+
+    @GetMapping("/{id}")
+    public EventResponse detail(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
+        return eventService.findById(id, userId);
+    }
+
+    @GetMapping("/{id}/participants")
+    public List<ParticipantResponse> participants(@PathVariable Long id) {
+        return eventService.findParticipants(id);
     }
 
     // POST /api/events : route protégée (token obligatoire, voir SecurityConfig)
