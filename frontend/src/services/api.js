@@ -140,3 +140,41 @@ export async function getMe() {
 
   return readJsonResponse(response, "Impossible de récupérer le profil");
 }
+
+export async function updateMe({ login, email }) {
+  const response = await requestApi("/api/users/me", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify({ login, email }),
+  });
+
+  return readJsonResponse(response, "Impossible de modifier le profil");
+}
+
+export async function changePassword({
+  currentPassword,
+  newPassword,
+  confirmPassword,
+}) {
+  const response = await requestApi("/api/users/me/password", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify({
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    }),
+  });
+
+  if (response.ok && response.status === 204) {
+    return;
+  }
+
+  await readJsonResponse(response, "Impossible de modifier le mot de passe");
+}
