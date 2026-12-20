@@ -146,4 +146,11 @@ public class EventService {
             .map(EventResponse::from)
             .toList();
     }
+
+    @Transactional(readOnly = true)
+    public List<EventResponse> findHistory(Long currentUserId) {
+        return eventRepository.findHistory(LocalDateTime.now(), currentUserId).stream()
+            .map(EventResponse::from)
+            .toList();
+    }
 }

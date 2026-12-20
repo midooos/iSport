@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:isport_mobile/api/api_client.dart';
 import 'package:isport_mobile/api/token_storage.dart';
+import 'package:isport_mobile/services/activity_service.dart';
 import 'package:isport_mobile/services/auth_service.dart';
 import 'package:isport_mobile/services/event_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -190,6 +191,35 @@ void main() {
     expect(sent.id, 22);
     expect(sent.content, 'Nouvelle question');
     expect(paths, ['/api/events/12/messages', '/api/events/12/messages']);
+  });
+
+  test('historique et statistiques utilisent les routes dédiées', () async {
+    final paths = <String>[];
+    final service = ActivityService(
+      clientWith((request) async {
+        paths.add(request.url.path);
+        if (request.url.path == '/api/events/history') {
+          return jsonResponse([eventJson], 200);
+        }
+        return jsonResponse({
+          'joined': 3,
+          'completed': 2,
+          'created': 1,
+          'bySport': {'football': 2, 'padel': 1},
+          'byMonth': {'2026-12': 3},
+        }, 200);
+      }),
+    );
+
+    final history = await service.fetchHistory();
+    final analytics = await service.fetchAnalytics();
+
+    expect(history.single.title, 'Foot à 5');
+    expect(analytics.joined, 3);
+    expect(analytics.completed, 2);
+    expect(analytics.created, 1);
+    expect(analytics.bySport['football'], 2);
+    expect(paths, ['/api/events/history', '/api/assistant/analytics']);
   });
 
   test('une erreur du back donne son message', () async {

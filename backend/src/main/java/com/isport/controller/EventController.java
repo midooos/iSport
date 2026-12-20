@@ -39,6 +39,11 @@ public class EventController {
         return eventService.findUpcoming(sport, userId);
     }
 
+    @GetMapping("/history")
+    public List<EventResponse> history(@AuthenticationPrincipal Long userId) {
+        return eventService.findHistory(userId);
+    }
+
     // POST /api/events : route protégée (token obligatoire, voir SecurityConfig)
     // 201 + l'objet événement, 400 si un champ est invalide, 401 si pas connecté
     @PostMapping

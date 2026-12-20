@@ -61,6 +61,17 @@ public interface EventRepository extends JpaRepository<Event, Long> {
                                            @Param("from") LocalDateTime from,
                                            @Param("userId") Long userId);
 
+    // Historique personnel : seules les inscriptions conservées sont renvoyées.
+    @Query(UPCOMING_SUMMARY + """
+        where exists (
+            select 1 from Event e2 join e2.participants p
+            where e2.id = e.id and p.id = :userId
+        ) and e.startsAt < :now
+        order by e.startsAt desc, e.id desc
+        """)
+    List<EventSummary> findHistory(@Param("now") LocalDateTime now,
+                                   @Param("userId") Long userId);
+
     // Remplit sport_key pour les événements créés avant l'ajout de cette colonne
     @Modifying
     @Query("update Event e set e.sportKey = lower(trim(e.sport)) where e.sportKey is null")

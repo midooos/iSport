@@ -106,6 +106,28 @@ class EventControllerTest {
     }
 
     @Test
+    void historiqueRenvoieSeulementLesEvenementsPassesAuxquelsLUtilisateurAParticipe() throws Exception {
+        Event ancien = saveEvent("Ancien match", "foot-" + suffix,
+            LocalDateTime.now().minusDays(2), 10);
+        ancien.getParticipants().add(user);
+        eventRepository.save(ancien);
+
+        Event futur = saveEvent("Match futur", "foot-" + suffix,
+            LocalDateTime.now().plusDays(2), 10);
+        futur.getParticipants().add(user);
+        eventRepository.save(futur);
+
+        Event passeNonRejoint = saveEvent("Match passé non rejoint", "foot-" + suffix,
+            LocalDateTime.now().minusDays(1), 10);
+
+        mockMvc.perform(get("/api/events/history").header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].title").value("Ancien match"))
+            .andExpect(jsonPath("$[0].joined").value(true));
+    }
+
+    @Test
     void unSportSansEvenementRenvoieUneListeVide() throws Exception {
         mockMvc.perform(get("/api/events").param("sport", "inconnu-" + suffix).header("Authorization", token))
             .andExpect(status().isOk())
