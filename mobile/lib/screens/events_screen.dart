@@ -104,6 +104,10 @@ class _EventsScreenState extends State<EventsScreen> {
           ];
         });
       }
+
+      void _openChat(Event event) {
+        Navigator.of(context).pushNamed(AppRoutes.chat, arguments: event);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.isUnauthorized) {
@@ -232,6 +236,7 @@ class _EventsScreenState extends State<EventsScreen> {
                 onParticipation: _pendingId != null
                     ? null
                     : () => _participate(event),
+                onChat: () => _openChat(event),
               );
             },
           ),
@@ -370,11 +375,17 @@ class _CenteredMessage extends StatelessWidget {
                   Text(
                     text,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.inkSoft, fontSize: 16),
+                    style: const TextStyle(
+                      color: AppColors.inkSoft,
+                      fontSize: 16,
+                    ),
                   ),
                   if (actionLabel != null && onAction != null) ...[
                     const SizedBox(height: 16),
-                    OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
+                    OutlinedButton(
+                      onPressed: onAction,
+                      child: Text(actionLabel!),
+                    ),
                   ],
                 ],
               ),
