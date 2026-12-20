@@ -19,6 +19,14 @@ import { SPORTS } from "../utils/sports.js";
 import { Arrow, Pin } from "../components/HomeIllustrations.jsx";
 
 
+function normalizeSearch(value) {
+    return value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+}
+
+
 // ======================================
 // 2. COMPOSANT POUR AFFICHER UN EVENEMENT
 // ======================================
@@ -180,6 +188,10 @@ function Dashboard() {
     // Le sport choisi dans le filtre ("" = tous les sports)
     const [sport, setSport] = useState("");
 
+    // Les filtres supplémentaires de la recherche
+    const [date, setDate] = useState("");
+    const [locationFilter, setLocationFilter] = useState("");
+
     // Message d'erreur de chargement
     const [loadError, setLoadError] = useState("");
 
@@ -256,11 +268,31 @@ function Dashboard() {
     }, [sport, user, logout, navigate, revision]);
 
 
-    // Vérifier si un sport est choisi
-    let isFiltering = false;
+    const normalizedLocation = normalizeSearch(locationFilter.trim());
 
-    if (sport !== "") {
-        isFiltering = true;
+    const filteredEvents = events.filter(function(event) {
+        if (date !== "" && event.startsAt.slice(0, 10) !== date) {
+            return false;
+        }
+
+        if (
+            normalizedLocation !== ""
+            && normalizeSearch(event.place).includes(normalizedLocation) === false
+        ) {
+            return false;
+        }
+
+        return true;
+    });
+
+    // Vérifier si un filtre est actif
+    const isFiltering = sport !== "" || date !== "" || locationFilter !== "";
+
+
+    function resetFilters() {
+        setSport("");
+        setDate("");
+        setLocationFilter("");
     }
 
 
@@ -379,13 +411,14 @@ function Dashboard() {
                     <h2>Les prochaines rencontres</h2>
                     {status === "ready" && (
                         <p>
-                            {events.length} {events.length === 1 ? "événement" : "événements"}
-                            {isFiltering === true ? " · " + sport : ""}
+                            {filteredEvents.length}
+                            {" "}
+                            {filteredEvents.length === 1 ? "événement" : "événements"}
                         </p>
                     )}
                 </div>
 
-                <div className="search">
+                <div className="search" role="search">
 
                     <Input
                         as="select"
@@ -418,6 +451,29 @@ function Dashboard() {
                         })}
 
                     </Input>
+
+                    <Input
+                        label="Filtrer par date"
+                        id="date-filter"
+                        name="date"
+                        type="date"
+                        value={date}
+                        onChange={function(event) {
+                            setDate(event.target.value);
+                        }}
+                    />
+
+                    <Input
+                        label="Filtrer par lieu"
+                        id="location-filter"
+                        name="location"
+                        type="text"
+                        value={locationFilter}
+                        placeholder="Ville ou lieu"
+                        onChange={function(event) {
+                            setLocationFilter(event.target.value);
+                        }}
+                    />
 
                 </div>
             </div>
@@ -472,23 +528,43 @@ function Dashboard() {
             )}
 
 
-            {/* Aucun événement pour le sport choisi */}
+            {/* Aucun événement pour les filtres choisis */}
 
             {status === "ready" && events.length === 0 && isFiltering === true && (
 
                 <div className="search__empty">
 
                     <p>
-                        Aucun événement à venir pour ce sport.
+                        Aucun événement à venir pour ces filtres.
                     </p>
 
                     <Button
                         variant="secondary"
-                        onClick={function() {
-                            setSport("");
-                        }}
+                        onClick={resetFilters}
                     >
-                        Voir tous les sports
+                        Réinitialiser les filtres
+                    </Button>
+
+                </div>
+
+            )}
+
+
+            {/* Aucun événement ne correspond aux filtres */}
+
+            {status === "ready" && events.length > 0 && filteredEvents.length === 0 && (
+
+                <div className="search__empty">
+
+                    <p>
+                        Aucun événement ne correspond à ces filtres.
+                    </p>
+
+                    <Button
+                        variant="secondary"
+                        onClick={resetFilters}
+                    >
+                        Réinitialiser les filtres
                     </Button>
 
                 </div>
@@ -498,7 +574,7 @@ function Dashboard() {
 
             {/* Afficher les événements */}
 
-            {status === "ready" && events.length > 0 && (
+            {status === "ready" && filteredEvents.length > 0 && (
 
                 <>
 
@@ -506,7 +582,7 @@ function Dashboard() {
 
                     <ul className="event-list">
 
-                        {events.map(function(event) {
+                        {filteredEvents.map(function(event) {
 
                             return (
 
