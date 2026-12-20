@@ -10,7 +10,7 @@ import { useAuth } from "../context/useAuth.js";
 function CreateEvent() {
 
     const navigate = useNavigate();
-    const { logout } = useAuth();
+    const { user, logout } = useAuth();
 
 
     // Les informations du formulaire
@@ -126,7 +126,10 @@ function CreateEvent() {
 
 
             navigate("/", {
-                state: { message: "Événement créé avec succès !" }
+                state: {
+                    message: "Événement créé avec succès !",
+                    userId: user?.id
+                }
             });
 
         }
