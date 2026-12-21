@@ -4,8 +4,18 @@ import '../app.dart';
 import '../models/event.dart';
 
 const _months = [
-  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
-  'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
 ];
 
 String _twoDigits(int n) => n.toString().padLeft(2, '0');
@@ -16,11 +26,13 @@ class EventCard extends StatelessWidget {
     super.key,
     required this.event,
     required this.onParticipation,
+    required this.onChat,
     required this.busy,
   });
 
   final Event event;
   final VoidCallback? onParticipation;
+  final VoidCallback onChat;
   final bool busy;
 
   @override
@@ -83,7 +95,10 @@ class EventCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(event.sport, style: const TextStyle(color: AppColors.court)),
+                  Text(
+                    event.sport,
+                    style: const TextStyle(color: AppColors.court),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     '${event.location}, à $time',
@@ -115,16 +130,27 @@ class EventCard extends StatelessWidget {
                         ),
                     ],
                   ),
-                  if (event.joined)
-                    OutlinedButton(
-                      onPressed: onParticipation,
-                      child: Text(busy ? 'En cours…' : 'Quitter'),
-                    )
-                  else
-                    FilledButton(
-                      onPressed: full ? null : onParticipation,
-                      child: Text(busy ? 'En cours…' : 'Rejoindre'),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (event.joined)
+                        OutlinedButton(
+                          onPressed: onParticipation,
+                          child: Text(busy ? 'En cours…' : 'Quitter'),
+                        )
+                      else
+                        FilledButton(
+                          onPressed: full ? null : onParticipation,
+                          child: Text(busy ? 'En cours…' : 'Rejoindre'),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: onChat,
+                        icon: const Icon(Icons.chat_bubble_outline),
+                        label: const Text('Chat'),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -136,7 +162,11 @@ class EventCard extends StatelessWidget {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({required this.text, required this.color, required this.background});
+  const _Badge({
+    required this.text,
+    required this.color,
+    required this.background,
+  });
 
   final String text;
   final Color color;
@@ -152,7 +182,11 @@ class _Badge extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600),
+        style: TextStyle(
+          color: color,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

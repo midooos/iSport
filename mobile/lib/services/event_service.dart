@@ -1,5 +1,6 @@
 import '../api/api_client.dart';
 import '../models/event.dart';
+import '../models/event_message.dart';
 
 /// Sports proposés, les mêmes que sur le site (frontend/src/utils/sports.js).
 const List<String> sports = [
@@ -53,6 +54,22 @@ class EventService {
   Future<Event> leave(int id) async =>
       _decode(await _api.post('/api/events/$id/leave'));
 
+  Future<List<EventMessage>> fetchMessages(int eventId) async {
+    final data = await _api.get('/api/events/$eventId/messages');
+    if (data is! List) {
+      throw ApiException('La liste des messages reçue est invalide.');
+    }
+    return data.map(_decodeMessage).toList();
+  }
+
+  Future<EventMessage> postMessage(int eventId, String content) async {
+    final message = await _api.post(
+      '/api/events/$eventId/messages',
+      body: {'content': content.trim()},
+    );
+    return _decodeMessage(message);
+  }
+
   Event _decode(dynamic data) {
     if (data is Map<String, dynamic>) {
       try {
@@ -64,5 +81,18 @@ class EventService {
       }
     }
     throw ApiException('Réponse de rencontre invalide.');
+  }
+
+  EventMessage _decodeMessage(dynamic data) {
+    if (data is Map<String, dynamic>) {
+      try {
+        return EventMessage.fromJson(data);
+      } on FormatException {
+        throw ApiException('Date du message invalide.');
+      } on TypeError {
+        throw ApiException('Données du message invalides.');
+      }
+    }
+    throw ApiException('Réponse du message invalide.');
   }
 }

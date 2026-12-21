@@ -1,16 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/events_screen.dart';
+import 'screens/event_chat_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/startup_screen.dart';
 import 'services/auth_service.dart';
 import 'services/event_service.dart';
+import 'models/event.dart';
 
 /// Noms des écrans, pour la navigation (Navigator.pushReplacementNamed...).
 abstract final class AppRoutes {
   static const start = '/';
   static const login = '/login';
   static const events = '/events';
+  static const chat = '/events/chat';
 }
 
 /// Donne accès aux services (API) depuis n'importe quel écran :
@@ -28,7 +31,10 @@ class Services extends InheritedWidget {
 
   static Services of(BuildContext context) {
     final services = context.dependOnInheritedWidgetOfExactType<Services>();
-    assert(services != null, 'Services introuvable : envelopper l\'app avec Services');
+    assert(
+      services != null,
+      'Services introuvable : envelopper l\'app avec Services',
+    );
     return services!;
   }
 
@@ -87,6 +93,16 @@ class IsportApp extends StatelessWidget {
           AppRoutes.start: (_) => const StartupScreen(),
           AppRoutes.login: (_) => const LoginScreen(),
           AppRoutes.events: (_) => const EventsScreen(),
+        },
+        onGenerateRoute: (settings) {
+          if (settings.name == AppRoutes.chat && settings.arguments is Event) {
+            return MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) =>
+                  EventChatScreen(event: settings.arguments as Event),
+            );
+          }
+          return null;
         },
       ),
     );

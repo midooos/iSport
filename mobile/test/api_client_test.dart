@@ -10,10 +10,10 @@ import 'package:isport_mobile/services/event_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 http.Response jsonResponse(Object body, int status) => http.Response.bytes(
-      utf8.encode(jsonEncode(body)),
-      status,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
+  utf8.encode(jsonEncode(body)),
+  status,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
 
 const eventJson = {
   'id': 12,
@@ -29,6 +29,13 @@ const eventJson = {
   'joined': true,
 };
 
+const messageJson = {
+  'id': 21,
+  'content': 'Bonjour à tous',
+  'sentAt': '2026-12-05T18:04:12',
+  'author': {'id': 3, 'login': 'sami'},
+};
+
 void main() {
   late TokenStorage storage;
 
@@ -38,34 +45,40 @@ void main() {
   });
 
   ApiClient clientWith(MockClientHandler handler) => ApiClient(
-        baseUrl: 'http://api.test',
-        tokenStorage: storage,
-        httpClient: MockClient(handler),
-      );
+    baseUrl: 'http://api.test',
+    tokenStorage: storage,
+    httpClient: MockClient(handler),
+  );
 
-  test('la connexion garde le token et les appels suivants l\'envoient', () async {
-    final requests = <http.Request>[];
-    final api = clientWith((request) async {
-      requests.add(request);
-      if (request.url.path == '/api/auth/login') {
-        return jsonResponse({
-          'token': 'jwt-123',
-          'user': {'id': 3, 'login': 'sami', 'email': 'sami@isport.com'},
-        }, 200);
-      }
-      return jsonResponse([eventJson], 200);
-    });
+  test(
+    'la connexion garde le token et les appels suivants l\'envoient',
+    () async {
+      final requests = <http.Request>[];
+      final api = clientWith((request) async {
+        requests.add(request);
+        if (request.url.path == '/api/auth/login') {
+          return jsonResponse({
+            'token': 'jwt-123',
+            'user': {'id': 3, 'login': 'sami', 'email': 'sami@isport.com'},
+          }, 200);
+        }
+        return jsonResponse([eventJson], 200);
+      });
 
-    final user = await AuthService(api).login(' sami@isport.com ', 'motdepasse1');
-    expect(user.login, 'sami');
-    expect(await storage.read(), 'jwt-123');
-    expect(jsonDecode(requests.first.body),
-        {'email': 'sami@isport.com', 'password': 'motdepasse1'});
-    expect(requests.first.headers.containsKey('Authorization'), isFalse);
+      final user = await AuthService(api)
+          .login(' sami@isport.com ', 'motdepasse1');
+      expect(user.login, 'sami');
+      expect(await storage.read(), 'jwt-123');
+      expect(jsonDecode(requests.first.body), {
+        'email': 'sami@isport.com',
+        'password': 'motdepasse1',
+      });
+      expect(requests.first.headers.containsKey('Authorization'), isFalse);
 
-    await EventService(api).fetchUpcoming();
-    expect(requests.last.headers['Authorization'], 'Bearer jwt-123');
-  });
+      await EventService(api).fetchUpcoming();
+      expect(requests.last.headers['Authorization'], 'Bearer jwt-123');
+    },
+  );
 
   test('la liste lit l\'objet événement du contrat d\'API', () async {
     final api = clientWith((_) async => jsonResponse([eventJson], 200));
@@ -84,20 +97,23 @@ void main() {
     expect(event.organizerLogin, 'sami');
   });
 
-  test('le filtre par sport est envoyé en paramètre, et absent sinon', () async {
-    final urls = <Uri>[];
-    final api = clientWith((request) async {
-      urls.add(request.url);
-      return jsonResponse([], 200);
-    });
+  test(
+    'le filtre par sport est envoyé en paramètre, et absent sinon',
+    () async {
+      final urls = <Uri>[];
+      final api = clientWith((request) async {
+        urls.add(request.url);
+        return jsonResponse([], 200);
+      });
 
-    await EventService(api).fetchUpcoming(sport: 'Volley-ball');
-    await EventService(api).fetchUpcoming(sport: '');
+      await EventService(api).fetchUpcoming(sport: 'Volley-ball');
+      await EventService(api).fetchUpcoming(sport: '');
 
-    expect(urls[0].path, '/api/events');
-    expect(urls[0].queryParameters, {'sport': 'Volley-ball'});
-    expect(urls[1].hasQuery, isFalse);
-  });
+      expect(urls[0].path, '/api/events');
+      expect(urls[0].queryParameters, {'sport': 'Volley-ball'});
+      expect(urls[1].hasQuery, isFalse);
+    },
+  );
 
   test(
     'recherche combinée même quand le serveur ignore la date et le lieu',
@@ -142,22 +158,58 @@ void main() {
           }, 200);
         }),
       );
+
       expect((await service.join(12)).joined, isTrue);
       expect((await service.leave(12)).joined, isFalse);
       expect(paths, ['/api/events/12/join', '/api/events/12/leave']);
     },
   );
 
+  test('le chat lit les messages et publie un nouveau message', () async {
+    final paths = <String>[];
+    final service = EventService(
+      clientWith((request) async {
+        paths.add(request.url.path);
+        if (request.method == 'GET') {
+          return jsonResponse([messageJson], 200);
+        }
+        expect(jsonDecode(request.body), {'content': 'Nouvelle question'});
+        return jsonResponse({
+          ...messageJson,
+          'id': 22,
+          'content': 'Nouvelle question',
+        }, 201);
+      }),
+    );
+
+    final messages = await service.fetchMessages(12);
+    final sent = await service.postMessage(12, ' Nouvelle question ');
+
+    expect(messages.single.content, 'Bonjour à tous');
+    expect(messages.single.authorLogin, 'sami');
+    expect(sent.id, 22);
+    expect(sent.content, 'Nouvelle question');
+    expect(paths, ['/api/events/12/messages', '/api/events/12/messages']);
+  });
+
   test('une erreur du back donne son message', () async {
     final api = clientWith(
-        (_) async => jsonResponse({'message': 'Email ou mot de passe incorrect'}, 401));
+      (_) async =>
+          jsonResponse({'message': 'Email ou mot de passe incorrect'}, 401),
+    );
 
     expect(
       () => AuthService(api).login('a@b.c', 'mauvais'),
-      throwsA(isA<ApiException>()
-          .having((e) => e.status, 'status', 401)
-          .having((e) => e.isUnauthorized, 'isUnauthorized', isTrue)
-          .having((e) => e.message, 'message', 'Email ou mot de passe incorrect')),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.status, 'status', 401)
+            .having((e) => e.isUnauthorized, 'isUnauthorized', isTrue)
+            .having(
+              (e) => e.message,
+              'message',
+              'Email ou mot de passe incorrect',
+            ),
+      ),
     );
   });
 
@@ -166,20 +218,30 @@ void main() {
 
     expect(
       () => EventService(api).fetchUpcoming(),
-      throwsA(isA<ApiException>()
-          .having((e) => e.status, 'status', 503)
-          .having((e) => e.message, 'message', contains('indisponible'))),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.status, 'status', 503)
+            .having((e) => e.message, 'message', contains('indisponible')),
+      ),
     );
   });
 
   test('serveur injoignable donne un message clair', () async {
-    final api = clientWith((_) async => throw http.ClientException('Connection refused'));
+    final api = clientWith(
+      (_) async => throw http.ClientException('Connection refused'),
+    );
 
     expect(
       () => EventService(api).fetchUpcoming(),
-      throwsA(isA<ApiException>()
-          .having((e) => e.status, 'status', isNull)
-          .having((e) => e.message, 'message', contains('Impossible de joindre le serveur'))),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.status, 'status', isNull)
+            .having(
+              (e) => e.message,
+              'message',
+              contains('Impossible de joindre le serveur'),
+            ),
+      ),
     );
   });
 
