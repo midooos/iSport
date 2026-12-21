@@ -66,10 +66,20 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Query(UPCOMING_SUMMARY + """
          where e.startsAt >= :from
            and (:sportKey is null or e.sportKey = :sportKey)
-           and (:location is null or lower(e.place) like lower(:location))
          order by e.startsAt asc, e.id asc
         """)
     List<EventSummary> findUpcoming(
+        @Param("from") LocalDateTime from,
+        @Param("sportKey") String sportKey,
+        @Param("userId") Long userId);
+
+    @Query(UPCOMING_SUMMARY + """
+         where e.startsAt >= :from
+           and (:sportKey is null or e.sportKey = :sportKey)
+           and lower(e.place) like lower(:location)
+         order by e.startsAt asc, e.id asc
+        """)
+    List<EventSummary> findUpcomingByLocation(
         @Param("from") LocalDateTime from,
         @Param("sportKey") String sportKey,
         @Param("location") String location,
@@ -79,10 +89,22 @@ public interface EventRepository extends JpaRepository<Event, Long> {
          where e.startsAt >= :from
            and e.startsAt < :to
            and (:sportKey is null or e.sportKey = :sportKey)
-           and (:location is null or lower(e.place) like lower(:location))
          order by e.startsAt asc, e.id asc
         """)
     List<EventSummary> findUpcomingByDate(
+        @Param("from") LocalDateTime from,
+        @Param("to") LocalDateTime to,
+        @Param("sportKey") String sportKey,
+        @Param("userId") Long userId);
+
+    @Query(UPCOMING_SUMMARY + """
+         where e.startsAt >= :from
+           and e.startsAt < :to
+           and (:sportKey is null or e.sportKey = :sportKey)
+           and lower(e.place) like lower(:location)
+         order by e.startsAt asc, e.id asc
+        """)
+    List<EventSummary> findUpcomingByDateAndLocation(
         @Param("from") LocalDateTime from,
         @Param("to") LocalDateTime to,
         @Param("sportKey") String sportKey,

@@ -162,6 +162,15 @@ class EventControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(1)))
             .andExpect(jsonPath("$[0].title").value("Match du matin"));
+
+        mockMvc.perform(get("/api/events")
+                .param("sport", sport)
+                .param("date", "2099-12-05")
+                .param("location", "tunis")
+                .header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].title").value("Match du matin"));
     }
 
     @Test
@@ -190,6 +199,12 @@ class EventControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(1)))
             .andExpect(jsonPath("$[0].title").value("Match du soir"));
+
+        mockMvc.perform(get("/api/events")
+                .param("location", "")
+                .header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(2)));
     }
 
     @Test

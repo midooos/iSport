@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import Card from "../components/Card.jsx";
 import Button from "../components/Button.jsx";
 import { useAuth } from "../context/useAuth.js";
@@ -29,7 +29,7 @@ function formatTime(startsAt) {
 function EventDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { logout } = useAuth();
+    const { user, logout } = useAuth();
     const [event, setEvent] = useState(null);
     const [participants, setParticipants] = useState([]);
     const [loadError, setLoadError] = useState("");
@@ -142,6 +142,15 @@ function EventDetail() {
                     )}
 
                     <div className="event-detail__actions">
+                        {(event.organizerId === user.id || event.joinedByMe) && (
+                            <Link
+                                className="btn btn--secondary"
+                                to={"/events/" + event.id + "/chat"}
+                                state={{ eventTitle: event.title }}
+                            >
+                                Chat
+                            </Link>
+                        )}
                         {event.joinedByMe && (
                             <Button
                                 variant="secondary"
