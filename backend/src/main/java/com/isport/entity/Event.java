@@ -22,13 +22,15 @@ import java.util.Set;
 
 // Index pour la liste du dashboard (GET /api/events) :
 // - starts_at : « à venir » (starts_at >= maintenant) + tri par date
-// - (sport_key, starts_at) : filtre par sport + tri par date, en un seul parcours d'index
+// - (sport_key, starts_at) : filtre par sport + tri par date
+// - place : filtre par lieu, en un seul parcours d'index
 // - organizer_id : clé étrangère (PostgreSQL ne l'indexe pas tout seul)
 @Entity
 @SQLRestriction("cancelled_at is null")
 @Table(name = "events", indexes = {
     @Index(name = "idx_events_starts_at", columnList = "starts_at"),
     @Index(name = "idx_events_sport_key_starts_at", columnList = "sport_key, starts_at"),
+    @Index(name = "idx_events_place", columnList = "place"),
     @Index(name = "idx_events_organizer_id", columnList = "organizer_id")
 })
 public class Event {
