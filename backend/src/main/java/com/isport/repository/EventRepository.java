@@ -110,7 +110,6 @@ public interface EventRepository extends JpaRepository<Event, Long> {
         @Param("sportKey") String sportKey,
         @Param("location") String location,
         @Param("userId") Long userId);
-
     // Historique personnel : seules les inscriptions conservées sont renvoyées.
     @Query(UPCOMING_SUMMARY + """
         where exists (
