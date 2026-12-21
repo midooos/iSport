@@ -822,6 +822,14 @@ a {
 
 .profile__section {
   margin-top: 1.5rem;
+}
+
+.profile__activity {
+  margin-top: 1.25rem;
+}
+
+.profile__section,
+.profile__activity {
   padding-top: 1.25rem;
   border-top: 1px solid var(--line);
 }
@@ -931,6 +939,38 @@ a {
   color: var(--court);
 }
 
+.profile__activity h3 {
+  font-size: 1rem;
+}
+
+.profile__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+}
+
+.profile__stat {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-s);
+  background: var(--turf-bg);
+  text-align: center;
+}
+
+.profile__stat dt {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.profile__stat dd {
+  margin: 0;
+  color: var(--court-dark);
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+
 /* Responsive */
 @media (max-width: 1020px) {
   .event-list { grid-template-columns: minmax(0, 1fr); }
@@ -1007,6 +1047,7 @@ a {
   .event__body { padding-left: 0.8rem; }
   .profile__avatar-options { gap: 0.5rem; }
   .profile__avatar-option { width: 2.65rem; height: 2.65rem; }
+  .profile__stats { grid-template-columns: 1fr; }
   .page .create-event-page .form, .page .profile-page .profile { padding: 1.2rem; }
   .chat__header { align-items: start; flex-direction: column; }
   .chat__message { max-width: 92%; }
