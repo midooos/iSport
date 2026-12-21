@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:isport_mobile/api/api_client.dart';
 import 'package:isport_mobile/api/token_storage.dart';
 import 'package:isport_mobile/app.dart';
+import 'package:isport_mobile/services/activity_service.dart';
 import 'package:isport_mobile/services/auth_service.dart';
 import 'package:isport_mobile/services/event_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -83,6 +84,18 @@ class FakeBackend {
       });
       return jsonResponse(messages.last, 201);
     }
+    if (request.url.path == '/api/events/history') {
+      return jsonResponse([events.first], 200);
+    }
+    if (request.url.path == '/api/assistant/analytics') {
+      return jsonResponse({
+        'joined': 3,
+        'completed': 2,
+        'created': 1,
+        'bySport': {'football': 2, 'padel': 1},
+        'byMonth': {'2026-12': 3},
+      }, 200);
+    }
     if (request.method == 'POST' &&
         request.url.path.startsWith('/api/events/1/')) {
       if (conflict) {
@@ -126,7 +139,11 @@ void main() {
       httpClient: MockClient(backend.handle),
     );
     await tester.pumpWidget(
-      IsportApp(auth: AuthService(api), events: EventService(api)),
+      IsportApp(
+        auth: AuthService(api),
+        activity: ActivityService(api),
+        events: EventService(api),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -264,6 +281,25 @@ void main() {
     expect(backend.requests.last.url.path, '/api/events/1/messages');
   });
 
+  testWidgets('ouvrir l\'historique avec les statistiques', (tester) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+
+    await tester.tap(find.byTooltip('Historique et statistiques'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Historique et statistiques'), findsOneWidget);
+    expect(find.text('Inscriptions'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(Card, 'Inscriptions'),
+        matching: find.text('3'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('football'), findsOneWidget);
+    expect(find.text('Foot à 5'), findsOneWidget);
+  });
+
   testWidgets('quitter, rejoindre et ne pas dépasser la capacité', (
     tester,
   ) async {
@@ -293,7 +329,11 @@ void main() {
       httpClient: MockClient(backend.handle),
     );
     await tester.pumpWidget(
-      IsportApp(auth: AuthService(api), events: EventService(api)),
+      IsportApp(
+        auth: AuthService(api),
+        activity: ActivityService(api),
+        events: EventService(api),
+      ),
     );
     await tester.pumpAndSettle();
 

@@ -75,6 +75,11 @@ Exemple de réponse `200`
 et `created` les événements organisés. Organiser ne vaut pas inscription. Les répartitions portent
 sur les inscriptions, par sport en minuscules et par mois de la rencontre. Les mois vides sont omis.
 
+### GET /api/events/history
+
+Réponse `200` avec la liste des événements passés auxquels l'utilisateur connecté a participé,
+du plus récent au plus ancien. Chaque objet suit le contrat de l'objet événement.
+
 ## Objet événement
 
 C'est ce que renvoient toutes les routes qui parlent d'un événement.

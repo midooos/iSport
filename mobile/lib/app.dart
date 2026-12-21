@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/events_screen.dart';
 import 'screens/event_chat_screen.dart';
+import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/startup_screen.dart';
 import 'services/auth_service.dart';
+import 'services/activity_service.dart';
 import 'services/event_service.dart';
 import 'models/event.dart';
 
@@ -14,6 +16,7 @@ abstract final class AppRoutes {
   static const login = '/login';
   static const events = '/events';
   static const chat = '/events/chat';
+  static const history = '/history';
 }
 
 /// Donne accès aux services (API) depuis n'importe quel écran :
@@ -22,11 +25,13 @@ class Services extends InheritedWidget {
   const Services({
     super.key,
     required this.auth,
+    required this.activity,
     required this.events,
     required super.child,
   });
 
   final AuthService auth;
+  final ActivityService activity;
   final EventService events;
 
   static Services of(BuildContext context) {
@@ -40,7 +45,9 @@ class Services extends InheritedWidget {
 
   @override
   bool updateShouldNotify(Services oldWidget) =>
-      auth != oldWidget.auth || events != oldWidget.events;
+      auth != oldWidget.auth ||
+      activity != oldWidget.activity ||
+      events != oldWidget.events;
 }
 
 /// Couleurs reprises du site web (frontend/src/index.css).
@@ -56,15 +63,22 @@ abstract final class AppColors {
 }
 
 class IsportApp extends StatelessWidget {
-  const IsportApp({super.key, required this.auth, required this.events});
+  const IsportApp({
+    super.key,
+    required this.auth,
+    required this.activity,
+    required this.events,
+  });
 
   final AuthService auth;
+  final ActivityService activity;
   final EventService events;
 
   @override
   Widget build(BuildContext context) {
     return Services(
       auth: auth,
+      activity: activity,
       events: events,
       child: MaterialApp(
         title: 'iSport',
@@ -93,6 +107,7 @@ class IsportApp extends StatelessWidget {
           AppRoutes.start: (_) => const StartupScreen(),
           AppRoutes.login: (_) => const LoginScreen(),
           AppRoutes.events: (_) => const EventsScreen(),
+          AppRoutes.history: (_) => const HistoryScreen(),
         },
         onGenerateRoute: (settings) {
           if (settings.name == AppRoutes.chat && settings.arguments is Event) {
