@@ -201,6 +201,7 @@ class EventControllerTest {
             .andExpect(jsonPath("$[0].title").value("Match du soir"));
 
         mockMvc.perform(get("/api/events")
+                .param("sport", sport)
                 .param("location", "")
                 .header("Authorization", token))
             .andExpect(status().isOk())
