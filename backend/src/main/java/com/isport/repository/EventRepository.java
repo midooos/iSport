@@ -65,12 +65,24 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     // Une recherche de lieu vide est ignorée et une recherche renseignée est insensible à la casse.
     @Query(UPCOMING_SUMMARY + """
          where e.startsAt >= :from
-           and (:to is null or e.startsAt < :to)
            and (:sportKey is null or e.sportKey = :sportKey)
            and (:location is null or lower(e.place) like lower(:location))
          order by e.startsAt asc, e.id asc
         """)
     List<EventSummary> findUpcoming(
+        @Param("from") LocalDateTime from,
+        @Param("sportKey") String sportKey,
+        @Param("location") String location,
+        @Param("userId") Long userId);
+
+    @Query(UPCOMING_SUMMARY + """
+         where e.startsAt >= :from
+           and e.startsAt < :to
+           and (:sportKey is null or e.sportKey = :sportKey)
+           and (:location is null or lower(e.place) like lower(:location))
+         order by e.startsAt asc, e.id asc
+        """)
+    List<EventSummary> findUpcomingByDate(
         @Param("from") LocalDateTime from,
         @Param("to") LocalDateTime to,
         @Param("sportKey") String sportKey,

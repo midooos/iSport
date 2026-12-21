@@ -146,8 +146,10 @@ public class EventService {
             : "%" + location.trim() + "%";
 
         // Une seule requête SQL, quel que soit le nombre d'événements et de participants
-        List<EventSummary> rows = eventRepository.findUpcoming(
-            from, to, sportKey, locationPattern, currentUserId);
+        List<EventSummary> rows = to == null
+            ? eventRepository.findUpcoming(from, sportKey, locationPattern, currentUserId)
+            : eventRepository.findUpcomingByDate(
+                from, to, sportKey, locationPattern, currentUserId);
 
         return rows.stream()
             .map(EventResponse::from)
