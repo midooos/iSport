@@ -69,7 +69,8 @@ function toEvent(event) {
         joined: event.participantsCount ?? 0,
         max: event.maxParticipants,
         joinedByMe: event.joined ?? false,
-        organizerId: event.organizer?.id ?? null
+        organizerId: event.organizer?.id ?? null,
+        organizerLogin: event.organizer?.login ?? ""
     };
 }
 
@@ -125,6 +126,25 @@ export async function fetchUpcomingEvents(sport) {
         throw new Error("La liste des événements reçue est invalide.");
     }
     return data.map(toEvent);
+}
+
+export async function fetchEvent(id) {
+    const response = await requestApi("/api/events/" + id, {
+        headers: authHeaders()
+    });
+    const data = await readJsonResponse(response, "Impossible de charger l'événement.");
+    return toEvent(data);
+}
+
+export async function fetchEventParticipants(id) {
+    const response = await requestApi("/api/events/" + id + "/participants", {
+        headers: authHeaders()
+    });
+    const data = await readJsonResponse(response, "Impossible de charger les participants.");
+    if (!Array.isArray(data)) {
+        throw new Error("La liste des participants reçue est invalide.");
+    }
+    return data;
 }
 
 // ======================================

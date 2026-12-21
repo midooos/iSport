@@ -215,4 +215,39 @@ class EventControllerTest {
             .andExpect(jsonPath("$[0].organizer.login").value("user" + suffix))
             .andExpect(jsonPath("$[0].joined").value(true));
     }
+
+    @Test
+    void leDetailEtLesParticipantsSontDisponiblesAuxUtilisateursConnectes() throws Exception {
+        Event event = new Event("Match du soir", "foot-" + suffix,
+            LocalDateTime.of(2099, 12, 5, 18, 0), "Stade municipal", 4);
+        event.setOrganizer(user);
+        User participant = userRepository.save(
+            new User("participant" + suffix, "participant" + suffix + "@mail.com", "hash"));
+        event.getParticipants().add(user);
+        event.getParticipants().add(participant);
+        event = eventRepository.save(event);
+
+        mockMvc.perform(get("/api/events/" + event.getId()).header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title").value("Match du soir"))
+            .andExpect(jsonPath("$.participantsCount").value(2))
+            .andExpect(jsonPath("$.joined").value(true));
+
+        mockMvc.perform(get("/api/events/" + event.getId() + "/participants")
+                .header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(2)))
+            .andExpect(jsonPath("$[*].login", hasItems("user" + suffix, "participant" + suffix)));
+    }
+
+    @Test
+    void leDetailEtLesParticipantsExigentUneSession() throws Exception {
+        Event event = saveEvent("Match", "foot-" + suffix,
+            LocalDateTime.now().plusDays(1), 4);
+
+        mockMvc.perform(get("/api/events/" + event.getId()))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/events/" + event.getId() + "/participants"))
+            .andExpect(status().isUnauthorized());
+    }
 }

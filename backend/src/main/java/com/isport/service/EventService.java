@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.isport.dto.CreateEventRequest;
 import com.isport.dto.EventResponse;
+import com.isport.dto.ParticipantResponse;
 import com.isport.dto.PublicEventResponse;
 import com.isport.entity.Event;
 import com.isport.entity.User;
@@ -158,5 +159,19 @@ public class EventService {
         return eventRepository.findHistory(LocalDateTime.now(), currentUserId).stream()
             .map(EventResponse::from)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public EventResponse findById(Long eventId, Long currentUserId) {
+        Event event = eventRepository.findById(eventId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        return EventResponse.from(event, currentUserId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ParticipantResponse> findParticipants(Long eventId) {
+        eventRepository.findById(eventId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        return eventRepository.findParticipants(eventId);
     }
 }
