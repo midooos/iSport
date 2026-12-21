@@ -65,6 +65,8 @@ class EventOwnershipTest {
         mvc.perform(put(url).header("Authorization", owner).contentType("application/json").content(body(3)))
             .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Tournoi"))
             .andExpect(jsonPath("$.participantsCount").value(3)).andExpect(jsonPath("$.status").value("COMPLET"));
+        mvc.perform(get("/api/events").header("Authorization", owner))
+            .andExpect(status().isOk());
     }
 
     @Test
@@ -74,5 +76,7 @@ class EventOwnershipTest {
         mvc.perform(delete(url).header("Authorization", owner)).andExpect(status().isNoContent());
         mvc.perform(post(url + "/join").header("Authorization", member)).andExpect(status().isNotFound());
         mvc.perform(delete(url).header("Authorization", owner)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/events").header("Authorization", owner))
+            .andExpect(status().isOk());
     }
 }

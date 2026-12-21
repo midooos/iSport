@@ -13,6 +13,7 @@ import {
   validatePasswordChange,
   validateProfile,
 } from "../utils/validation.js";
+import { getAssistantData } from "../services/assistantApi.js";
 
 const AVATARS = [
   { id: "football", label: "Football", emoji: "⚽" },
@@ -53,6 +54,7 @@ export default function Profile() {
   const [passwordError, setPasswordError] = useState("");
   const [passwordNotice, setPasswordNotice] = useState("");
   const [passwordPending, setPasswordPending] = useState(false);
+  const [stats, setStats] = useState(null);
   const avatar = AVATARS.find((option) => option.id === selectedAvatar) ?? AVATARS[0];
 
   const handleAvatarChange = (avatarId) => {
@@ -63,10 +65,14 @@ export default function Profile() {
   useEffect(() => {
     let ignore = false;
 
-    getMe().then((profile) => {
+    Promise.all([
+      getMe(),
+      getAssistantData("analytics")
+    ]).then(([profile, activity]) => {
       if (ignore) return;
       updateUser(profile);
       setProfileValues({ login: profile.login, email: profile.email });
+      setStats(activity);
     }).catch((error) => {
       if (ignore) return;
       if (error.status === 401) {
@@ -188,6 +194,27 @@ export default function Profile() {
             <dd>{user.email}</dd>
           </div>
         </dl>
+
+        <section className="profile__activity" aria-labelledby="activity-title">
+          <h3 id="activity-title">Mon activité</h3>
+          {loading && <p role="status">Chargement des statistiques...</p>}
+          {stats && (
+            <dl className="profile__stats">
+              <div className="profile__stat">
+                <dt>Événements rejoints</dt>
+                <dd>{stats.joined}</dd>
+              </div>
+              <div className="profile__stat">
+                <dt>Événements créés</dt>
+                <dd>{stats.created}</dd>
+              </div>
+              <div className="profile__stat">
+                <dt>Rencontres commencées</dt>
+                <dd>{stats.completed}</dd>
+              </div>
+            </dl>
+          )}
+        </section>
 
         <div className="profile__avatar-picker">
           <h3>Choisis ton avatar</h3>

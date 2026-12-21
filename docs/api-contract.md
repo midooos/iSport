@@ -175,10 +175,31 @@ DELETE sans corps répond `204`. L'annulation conserve les données en base et r
 
 ### GET /api/events (connecté) : US-06 et US-15
 
-Renvoie les événements à venir, triés par date (du plus proche au plus lointain). Avec `?sport=football`, ne garde que ceux de ce sport.
+Renvoie les événements à venir, triés par date (du plus proche au plus lointain).
+Les paramètres facultatifs peuvent être combinés :
+
+- `sport` filtre sans tenir compte de la casse.
+- `date` conserve uniquement le jour indiqué au format `2026-12-05`.
+- `location` recherche une sous-chaîne du lieu sans tenir compte de la casse.
 
 - `200` : une liste d'objets événement
 - `401` : pas connecté
+
+### GET /api/events/{id} (connecté) — KAN-78
+
+Renvoie l'objet événement complet pour la page détail.
+
+- `200` : l'objet événement
+- `401` : pas connecté
+- `404` : événement absent ou annulé
+
+### GET /api/events/{id}/participants (connecté) — KAN-78
+
+Renvoie les participants triés par nom d'utilisateur. Chaque élément contient `id` et `login`.
+
+- `200` : une liste de participants, éventuellement vide
+- `401` : pas connecté
+- `404` : événement absent ou annulé
 
 ### Application mobile — KAN-107 et KAN-108
 

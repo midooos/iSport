@@ -137,6 +137,78 @@ class EventControllerTest {
     }
 
     @Test
+    void lesFiltresParDateEtLieuPeuventEtreCombines() throws Exception {
+        String sport = "filtre-" + suffix;
+        Event match = new Event("Match du matin", sport,
+            LocalDateTime.of(2099, 12, 5, 9, 0), "Club du Lac, Tunis", 10);
+        match.setOrganizer(user);
+        eventRepository.save(match);
+
+        Event autreJour = new Event("Match du lendemain", sport,
+            LocalDateTime.of(2099, 12, 6, 9, 0), "Club du Lac, Tunis", 10);
+        autreJour.setOrganizer(user);
+        eventRepository.save(autreJour);
+
+        Event autreLieu = new Event("Match de Sousse", sport,
+            LocalDateTime.of(2099, 12, 5, 15, 0), "Terrain de Sousse", 10);
+        autreLieu.setOrganizer(user);
+        eventRepository.save(autreLieu);
+
+        mockMvc.perform(get("/api/events")
+                .param("sport", sport)
+                .param("date", "2099-12-05")
+                .param("location", "TUNIS")
+                .header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].title").value("Match du matin"));
+
+        mockMvc.perform(get("/api/events")
+                .param("sport", sport)
+                .param("date", "2099-12-05")
+                .param("location", "tunis")
+                .header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].title").value("Match du matin"));
+    }
+
+    @Test
+    void lesFiltresParDateEtLieuPeuventEtreUtilisesSeparément() throws Exception {
+        String sport = "separe-" + suffix;
+        String location = "Sousse-" + suffix;
+        Event matin = new Event("Match du matin", sport,
+            LocalDateTime.of(2098, 12, 5, 9, 0), "Club du Lac, Tunis", 10);
+        matin.setOrganizer(user);
+        eventRepository.save(matin);
+
+        Event soir = new Event("Match du soir", sport,
+            LocalDateTime.of(2098, 12, 5, 18, 0), "Terrain " + location, 10);
+        soir.setOrganizer(user);
+        eventRepository.save(soir);
+
+        mockMvc.perform(get("/api/events")
+                .param("date", "2098-12-05")
+                .header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(2)));
+
+        mockMvc.perform(get("/api/events")
+                .param("location", location.toLowerCase())
+                .header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].title").value("Match du soir"));
+
+        mockMvc.perform(get("/api/events")
+                .param("sport", sport)
+                .param("location", "")
+                .header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
     void lObjetEvenementSuitLeContrat() throws Exception {
         String foot = "foot-" + suffix;
         Event event = new Event("Match complet", foot, LocalDateTime.of(2099, 12, 5, 18, 0), "Stade municipal", 2);
@@ -158,5 +230,40 @@ class EventControllerTest {
             .andExpect(jsonPath("$[0].status").value("COMPLET"))
             .andExpect(jsonPath("$[0].organizer.login").value("user" + suffix))
             .andExpect(jsonPath("$[0].joined").value(true));
+    }
+
+    @Test
+    void leDetailEtLesParticipantsSontDisponiblesAuxUtilisateursConnectes() throws Exception {
+        Event event = new Event("Match du soir", "foot-" + suffix,
+            LocalDateTime.of(2099, 12, 5, 18, 0), "Stade municipal", 4);
+        event.setOrganizer(user);
+        User participant = userRepository.save(
+            new User("participant" + suffix, "participant" + suffix + "@mail.com", "hash"));
+        event.getParticipants().add(user);
+        event.getParticipants().add(participant);
+        event = eventRepository.save(event);
+
+        mockMvc.perform(get("/api/events/" + event.getId()).header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title").value("Match du soir"))
+            .andExpect(jsonPath("$.participantsCount").value(2))
+            .andExpect(jsonPath("$.joined").value(true));
+
+        mockMvc.perform(get("/api/events/" + event.getId() + "/participants")
+                .header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(2)))
+            .andExpect(jsonPath("$[*].login", hasItems("user" + suffix, "participant" + suffix)));
+    }
+
+    @Test
+    void leDetailEtLesParticipantsExigentUneSession() throws Exception {
+        Event event = saveEvent("Match", "foot-" + suffix,
+            LocalDateTime.now().plusDays(1), 4);
+
+        mockMvc.perform(get("/api/events/" + event.getId()))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/events/" + event.getId() + "/participants"))
+            .andExpect(status().isUnauthorized());
     }
 }

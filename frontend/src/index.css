@@ -418,6 +418,13 @@ a {
   gap: 1rem;
 }
 
+.form__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .field {
   display: grid;
   gap: 0.35rem;
@@ -815,6 +822,14 @@ a {
 
 .profile__section {
   margin-top: 1.5rem;
+}
+
+.profile__activity {
+  margin-top: 1.25rem;
+}
+
+.profile__section,
+.profile__activity {
   padding-top: 1.25rem;
   border-top: 1px solid var(--line);
 }
@@ -831,6 +846,129 @@ a {
   border: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.event-detail__header {
+  background:
+    linear-gradient(90deg, #093a30 0%, #093a30e8 35%, transparent 70%),
+    url("/home/padel.webp") center 48% / cover var(--court-dark);
+  color: white;
+  padding: clamp(1.5rem, 3vw, 2.7rem);
+  border-radius: var(--radius-m);
+}
+
+.event-detail__header p {
+  color: white;
+  margin-top: 0.5rem;
+}
+
+.event-detail__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.event-detail__summary,
+.event-detail__map,
+.event-detail__participants {
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.event-detail__summary dl {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+
+.event-detail__summary dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.75rem;
+}
+
+.event-detail__summary dt {
+  color: var(--ink-soft);
+}
+
+.event-detail__summary dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.event-detail__actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.event-detail__map iframe {
+  width: 100%;
+  min-height: 22rem;
+  border: 0;
+  border-radius: var(--radius-s);
+  margin: 1rem 0;
+}
+
+.event-detail__participants {
+  grid-column: 1 / -1;
+}
+
+.event-detail__participants ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+
+.event-detail__participants li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--turf-bg);
+  border-radius: var(--radius-s);
+  padding: 0.75rem;
+}
+
+.event-detail__participants li span {
+  color: var(--court);
+}
+
+.profile__activity h3 {
+  font-size: 1rem;
+}
+
+.profile__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+}
+
+.profile__stat {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-s);
+  background: var(--turf-bg);
+  text-align: center;
+}
+
+.profile__stat dt {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.profile__stat dd {
+  margin: 0;
+  color: var(--court-dark);
+  font-size: 1.65rem;
+  font-weight: 800;
 }
 
 /* Responsive */
@@ -871,6 +1009,8 @@ a {
   }
   :is(.create-event-page, .profile-page) .page__header p { max-width: 80%; }
   .form__row { grid-template-columns: 1fr; }
+  .event-detail__grid { grid-template-columns: 1fr; }
+  .event-detail__participants { grid-column: auto; }
 }
 
 @media (max-width: 600px) {
@@ -907,6 +1047,7 @@ a {
   .event__body { padding-left: 0.8rem; }
   .profile__avatar-options { gap: 0.5rem; }
   .profile__avatar-option { width: 2.65rem; height: 2.65rem; }
+  .profile__stats { grid-template-columns: 1fr; }
   .page .create-event-page .form, .page .profile-page .profile { padding: 1.2rem; }
   .chat__header { align-items: start; flex-direction: column; }
   .chat__message { max-width: 92%; }

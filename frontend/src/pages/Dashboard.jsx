@@ -78,7 +78,9 @@ function EventCard(props) {
             <div className="event__body">
 
                 <h2 className="event__title">
-                    {event.title}
+                    <Link to={"/events/" + event.id}>
+                        {event.title}
+                    </Link>
                 </h2>
 
                 <p className="event__sport">
@@ -126,6 +128,15 @@ function EventCard(props) {
                         state={{ eventTitle: event.title }}
                     >
                         Chat
+                    </Link>
+                )}
+
+                {props.isOrganizer === true && (
+                    <Link
+                        className="btn btn--secondary"
+                        to={"/events/" + event.id + "/edit"}
+                    >
+                        Modifier
                     </Link>
                 )}
 
