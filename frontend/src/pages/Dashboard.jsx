@@ -10,6 +10,7 @@ import { useAuth } from "../context/useAuth.js";
 
 
 import {
+    fetchUnreadMessageCounts,
     fetchUpcomingEvents,
     joinEvent,
     leaveEvent
@@ -122,13 +123,22 @@ function EventCard(props) {
                 {/* Bouton Quitter ou Rejoindre */}
 
                 {(props.isOrganizer === true || event.joinedByMe === true) && (
-                    <Link
-                        className="btn btn--secondary"
-                        to={"/events/" + event.id + "/chat"}
-                        state={{ eventTitle: event.title }}
-                    >
-                        Chat
-                    </Link>
+                    <>
+                        <Link
+                            className="btn btn--secondary"
+                            to={"/events/" + event.id + "/chat"}
+                            state={{ eventTitle: event.title }}
+                        >
+                            Chat
+                        </Link>
+                        {props.unreadCount > 0 && (
+                            <Badge variant="notification">
+                                {props.unreadCount}
+                                {" "}
+                                {props.unreadCount === 1 ? "nouveau" : "nouveaux"}
+                            </Badge>
+                        )}
+                    </>
                 )}
 
                 {props.isOrganizer === true && (
@@ -237,6 +247,10 @@ function Dashboard() {
     // Message d'erreur
     const [actionError, setActionError] = useState("");
 
+    // Compteur de messages non lus, actualisé pendant que le dashboard reste ouvert.
+    const [unreadCounts, setUnreadCounts] = useState({});
+    const [notificationError, setNotificationError] = useState("");
+
 
     // ======================================
     // 4. RECUPERER LES EVENEMENTS (FILTRES PAR SPORT)
@@ -302,6 +316,48 @@ function Dashboard() {
         };
 
     }, [sport, user, logout, navigate, revision]);
+
+    useEffect(function() {
+        if (!user) {
+            return;
+        }
+
+        let ignore = false;
+
+        async function loadUnreadCounts() {
+            try {
+                const counts = await fetchUnreadMessageCounts();
+                if (ignore) return;
+
+                const nextCounts = {};
+                counts.forEach(function(item) {
+                    nextCounts[item.eventId] = item.unreadCount;
+                });
+                setUnreadCounts(nextCounts);
+                setNotificationError("");
+            }
+            catch (error) {
+                if (ignore) return;
+                if (error.status === 401) {
+                    logout();
+                    navigate("/login", {
+                        replace: true,
+                        state: { message: "Ta session a expiré. Reconnecte-toi." }
+                    });
+                    return;
+                }
+                setNotificationError(error.message);
+            }
+        }
+
+        loadUnreadCounts();
+        const interval = window.setInterval(loadUnreadCounts, 30000);
+
+        return function() {
+            ignore = true;
+            window.clearInterval(interval);
+        };
+    }, [user, logout, navigate]);
 
 
     const normalizedLocation = normalizeSearch(locationFilter.trim());
@@ -525,6 +581,12 @@ function Dashboard() {
 
             )}
 
+            {notificationError !== "" && (
+                <p className="field__error action-error" role="alert">
+                    {notificationError}
+                </p>
+            )}
+
 
             {/* Afficher le chargement */}
 
@@ -634,6 +696,8 @@ function Dashboard() {
                                         onLeave={handleLeave}
 
                                         isOrganizer={event.organizerId === user.id}
+
+                                        unreadCount={unreadCounts[event.id] || 0}
                                     />
 
                                 </li>

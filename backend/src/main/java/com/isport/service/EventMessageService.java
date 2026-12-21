@@ -1,5 +1,6 @@
 package com.isport.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -8,10 +9,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.isport.dto.CreateMessageRequest;
 import com.isport.dto.MessageResponse;
+import com.isport.dto.UnreadMessageCount;
 import com.isport.entity.Event;
 import com.isport.entity.EventMessage;
+import com.isport.entity.EventMessageRead;
 import com.isport.entity.User;
 import com.isport.exception.ApiException;
+import com.isport.repository.EventMessageReadRepository;
 import com.isport.repository.EventMessageRepository;
 import com.isport.repository.EventRepository;
 import com.isport.repository.UserRepository;
@@ -21,24 +25,31 @@ import com.isport.repository.UserRepository;
 public class EventMessageService {
 
     private final EventMessageRepository messageRepository;
+    private final EventMessageReadRepository readRepository;
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
 
-    public EventMessageService(EventMessageRepository messageRepository, EventRepository eventRepository,
+    public EventMessageService(EventMessageRepository messageRepository,
+                               EventMessageReadRepository readRepository,
+                               EventRepository eventRepository,
                                UserRepository userRepository) {
         this.messageRepository = messageRepository;
+        this.readRepository = readRepository;
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<MessageResponse> findByEvent(Long eventId, Long currentUserId) {
         Event event = eventRepository.findById(eventId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
         requireAccess(event, currentUserId);
-        return messageRepository.findByEventIdOrderByCreatedAtAscIdAsc(eventId).stream()
+        List<MessageResponse> messages = messageRepository
+            .findByEventIdOrderByCreatedAtAscIdAsc(eventId).stream()
             .map(MessageResponse::from)
             .toList();
+        markRead(event, currentUserId);
+        return messages;
     }
 
     @Transactional
@@ -52,6 +63,29 @@ public class EventMessageService {
 
         EventMessage message = messageRepository.save(new EventMessage(event, author, request.content().trim()));
         return MessageResponse.from(message);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UnreadMessageCount> findUnreadCounts(Long currentUserId) {
+        userRepository.findById(currentUserId)
+            .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
+        return messageRepository.countUnreadByUser(currentUserId).stream()
+            .map(row -> new UnreadMessageCount(row.getEventId(), row.getUnreadCount()))
+            .toList();
+    }
+
+    private void markRead(Event event, Long currentUserId) {
+        User user = userRepository.findById(currentUserId)
+            .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
+        EventMessageRead read = readRepository
+            .findByEvent_IdAndUser_Id(event.getId(), currentUserId)
+            .orElse(null);
+        LocalDateTime now = LocalDateTime.now();
+        if (read == null) {
+            readRepository.save(new EventMessageRead(event, user, now));
+        } else {
+            read.markRead(now);
+        }
     }
 
     private void requireAccess(Event event, Long userId) {

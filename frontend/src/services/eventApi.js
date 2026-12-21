@@ -339,3 +339,28 @@ export async function postEventMessage(id, content) {
 
     return readJsonResponse(response, "Impossible d'envoyer le message.");
 }
+
+export async function fetchUnreadMessageCounts() {
+    const response = await requestApi("/api/events/messages/unread", {
+        headers: authHeaders()
+    });
+
+    const data = await readJsonResponse(response, "Impossible de charger les notifications.");
+
+    if (!Array.isArray(data)) {
+        throw new Error("Les notifications reçues sont invalides.");
+    }
+
+    return data.map(function(item) {
+        if (
+            item === null
+            || typeof item !== "object"
+            || !Number.isInteger(item.eventId)
+            || !Number.isInteger(item.unreadCount)
+            || item.unreadCount < 0
+        ) {
+            throw new Error("Une notification reçue est invalide.");
+        }
+        return item;
+    });
+}

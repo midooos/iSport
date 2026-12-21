@@ -140,6 +140,33 @@ class EventMessageTest {
     }
 
     @Test
+    void lesMessagesNonLusSontComptesPuisMarquesCommeLus() throws Exception {
+        User participant = saveUser("participant");
+        String participantToken = tokenFor(participant);
+        mockMvc.perform(post("/api/events/{id}/join", event.getId())
+                .header("Authorization", participantToken))
+            .andExpect(status().isOk());
+
+        postMessage(event.getId(), token, "Nouvelle question").andExpect(status().isCreated());
+        postMessage(event.getId(), participantToken, "Je réponds").andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/events/messages/unread")
+                .header("Authorization", participantToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].eventId").value(event.getId()))
+            .andExpect(jsonPath("$[0].unreadCount").value(1));
+
+        mockMvc.perform(get("/api/events/{id}/messages", event.getId())
+                .header("Authorization", participantToken))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/events/messages/unread")
+                .header("Authorization", participantToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
     void messageVideRenvoie400() throws Exception {
         postMessage(event.getId(), token, "   ")
             .andExpect(status().isBadRequest())
@@ -172,6 +199,8 @@ class EventMessageTest {
         mockMvc.perform(post("/api/events/{id}/messages", event.getId())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{ \"content\": \"Bonjour\" }"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/events/messages/unread"))
             .andExpect(status().isUnauthorized());
     }
 }
