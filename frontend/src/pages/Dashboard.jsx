@@ -129,6 +129,15 @@ function EventCard(props) {
                     </Link>
                 )}
 
+                {props.isOrganizer === true && (
+                    <Link
+                        className="btn btn--secondary"
+                        to={"/events/" + event.id + "/edit"}
+                    >
+                        Modifier
+                    </Link>
+                )}
+
                 {event.joinedByMe === true ? (
 
                     <Button
