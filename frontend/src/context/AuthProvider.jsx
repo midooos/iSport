@@ -50,7 +50,19 @@ function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
-  const value = useMemo(() => ({ user, login, logout }), [user, login, logout])
+  const updateUser = useCallback((updatedUser) => {
+    try {
+      localStorage.setItem(USER_KEY, JSON.stringify(updatedUser))
+    } catch {
+      // stockage indisponible
+    }
+    setUser(updatedUser)
+  }, [])
+
+  const value = useMemo(
+    () => ({ user, login, logout, updateUser }),
+    [user, login, logout, updateUser],
+  )
 
   return <AuthContext.Provider key={session} value={value}>{children}</AuthContext.Provider>
 }

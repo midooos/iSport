@@ -813,6 +813,26 @@ a {
   font-weight: 600;
 }
 
+.profile__section {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.profile__section h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.profile__form {
+  max-width: none;
+  margin-top: 1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 /* Responsive */
 @media (max-width: 1020px) {
   .event-list { grid-template-columns: minmax(0, 1fr); }
