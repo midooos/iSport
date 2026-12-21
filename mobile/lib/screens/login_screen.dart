@@ -40,7 +40,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.isUnauthorized ? 'Email ou mot de passe incorrect.' : e.message;
+        _error = e.isUnauthorized
+            ? 'Email ou mot de passe incorrect.'
+            : e.message;
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -80,11 +82,19 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 24),
                       if (notice != null && _error == null) ...[
-                        _Message(text: notice, color: AppColors.turf, background: AppColors.turfBg),
+                        _Message(
+                          text: notice,
+                          color: AppColors.turf,
+                          background: AppColors.turfBg,
+                        ),
                         const SizedBox(height: 16),
                       ],
                       if (_error != null) ...[
-                        _Message(text: _error!, color: AppColors.ember, background: AppColors.emberBg),
+                        _Message(
+                          text: _error!,
+                          color: AppColors.ember,
+                          background: AppColors.emberBg,
+                        ),
                         const SizedBox(height: 16),
                       ],
                       TextFormField(
@@ -97,8 +107,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         enabled: !_loading,
                         validator: (value) {
                           final email = value?.trim() ?? '';
-                          if (email.isEmpty) return "Indique ton email.";
-                          if (!email.contains('@')) return "Cet email n'est pas valide.";
+                          if (email.isEmpty) {
+                            return "Indique ton email.";
+                          }
+                          if (!email.contains('@')) {
+                            return "Cet email n'est pas valide.";
+                          }
                           return null;
                         },
                       ),
@@ -106,14 +120,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         key: const Key('login-password'),
                         controller: _password,
-                        decoration: const InputDecoration(labelText: 'Mot de passe'),
+                        decoration: const InputDecoration(
+                          labelText: 'Mot de passe',
+                        ),
                         obscureText: true,
                         autofillHints: const [AutofillHints.password],
                         textInputAction: TextInputAction.done,
                         enabled: !_loading,
                         onFieldSubmitted: (_) => _submit(),
-                        validator: (value) =>
-                            (value == null || value.isEmpty) ? 'Indique ton mot de passe.' : null,
+                        validator: (value) => (value == null || value.isEmpty)
+                            ? 'Indique ton mot de passe.'
+                            : null,
                       ),
                       const SizedBox(height: 24),
                       FilledButton(
@@ -123,6 +140,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
                         child: Text(_loading ? 'Connexion...' : 'Se connecter'),
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton(
+                        key: const Key('login-register'),
+                        onPressed: _loading
+                            ? null
+                            : () =>
+                                  Navigator.of(context)
+                                      .pushNamed(AppRoutes.register),
+                        child: const Text("Créer un compte"),
                       ),
                     ],
                   ),
@@ -137,7 +164,11 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 class _Message extends StatelessWidget {
-  const _Message({required this.text, required this.color, required this.background});
+  const _Message({
+    required this.text,
+    required this.color,
+    required this.background,
+  });
 
   final String text;
   final Color color;

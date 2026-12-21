@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:isport_mobile/api/api_client.dart';
@@ -8,7 +9,6 @@ import 'package:isport_mobile/api/token_storage.dart';
 import 'package:isport_mobile/services/activity_service.dart';
 import 'package:isport_mobile/services/auth_service.dart';
 import 'package:isport_mobile/services/event_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 http.Response jsonResponse(Object body, int status) => http.Response.bytes(
   utf8.encode(jsonEncode(body)),
@@ -41,7 +41,7 @@ void main() {
   late TokenStorage storage;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage();
   });
 
@@ -78,6 +78,38 @@ void main() {
 
       await EventService(api).fetchUpcoming();
       expect(requests.last.headers['Authorization'], 'Bearer jwt-123');
+    },
+  );
+
+  test(
+    'l\'inscription envoie les champs attendus sans garder de token',
+    () async {
+      final requests = <http.Request>[];
+      final api = clientWith((request) async {
+        requests.add(request);
+        return jsonResponse({
+          'id': 4,
+          'login': 'nouveau',
+          'email': 'nouveau@isport.com',
+        }, 201);
+      });
+
+      final user = await AuthService(api).register(
+        login: ' nouveau ',
+        email: ' nouveau@isport.com ',
+        password: 'motdepasse1',
+        confirmPassword: 'motdepasse1',
+      );
+
+      expect(user.id, 4);
+      expect(user.login, 'nouveau');
+      expect(jsonDecode(requests.single.body), {
+        'login': 'nouveau',
+        'email': 'nouveau@isport.com',
+        'password': 'motdepasse1',
+        'confirmPassword': 'motdepasse1',
+      });
+      expect(await storage.read(), isNull);
     },
   );
 
@@ -283,6 +315,9 @@ void main() {
     expect(await auth.hasSession(), isTrue);
     await auth.logout();
     expect(await auth.hasSession(), isFalse);
-    expect(await TokenStorage().read(), isNull);
+    expect(
+      await const FlutterSecureStorage().read(key: 'isport_token'),
+      isNull,
+    );
   });
 }

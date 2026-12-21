@@ -4,6 +4,7 @@ import 'screens/events_screen.dart';
 import 'screens/event_chat_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
 import 'screens/startup_screen.dart';
 import 'services/auth_service.dart';
 import 'services/activity_service.dart';
@@ -14,6 +15,7 @@ import 'models/event.dart';
 abstract final class AppRoutes {
   static const start = '/';
   static const login = '/login';
+  static const register = '/register';
   static const events = '/events';
   static const chat = '/events/chat';
   static const history = '/history';
@@ -106,6 +108,7 @@ class IsportApp extends StatelessWidget {
         routes: {
           AppRoutes.start: (_) => const StartupScreen(),
           AppRoutes.login: (_) => const LoginScreen(),
+          AppRoutes.register: (_) => const RegisterScreen(),
           AppRoutes.events: (_) => const EventsScreen(),
           AppRoutes.history: (_) => const HistoryScreen(),
         },
