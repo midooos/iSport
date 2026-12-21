@@ -119,6 +119,16 @@ function EventCard(props) {
 
                 {/* Bouton Quitter ou Rejoindre */}
 
+                {(props.isOrganizer === true || event.joinedByMe === true) && (
+                    <Link
+                        className="btn btn--secondary"
+                        to={"/events/" + event.id + "/chat"}
+                        state={{ eventTitle: event.title }}
+                    >
+                        Chat
+                    </Link>
+                )}
+
                 {event.joinedByMe === true ? (
 
                     <Button
@@ -611,6 +621,8 @@ function Dashboard() {
                                         onJoin={handleJoin}
 
                                         onLeave={handleLeave}
+
+                                        isOrganizer={event.organizerId === user.id}
                                     />
 
                                 </li>

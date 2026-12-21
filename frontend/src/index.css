@@ -369,6 +369,7 @@ a {
   cursor: pointer;
   border: 1px solid transparent;
   transition: background-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  text-decoration: none;
 }
 
 .btn:hover:not(:disabled) {
@@ -587,6 +588,108 @@ a {
   font-size: 0.94rem;
 }
 
+.chat__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1.25rem;
+}
+
+.chat__header p {
+  margin-top: 0.45rem;
+}
+
+.chat {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.chat__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.chat__messages {
+  display: grid;
+  gap: 0.85rem;
+  list-style: none;
+  margin: 1.25rem 0;
+  padding: 0;
+}
+
+.chat__message {
+  max-width: 80%;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-m);
+  background: #f1f5f1;
+}
+
+.chat__message--mine {
+  justify-self: end;
+  background: var(--turf-bg);
+}
+
+.chat__message-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.35rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.chat__message p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.chat__empty {
+  margin: 1.25rem 0;
+  color: var(--ink-soft);
+}
+
+.chat__composer {
+  display: grid;
+  gap: 0.45rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.chat__composer label {
+  font-weight: 720;
+}
+
+.chat__composer textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 6rem;
+  padding: 0.75rem;
+  border: 1px solid #bfcec6;
+  border-radius: 0.55rem;
+  font: inherit;
+  color: var(--ink);
+}
+
+.chat__composer textarea:focus {
+  border-color: var(--court);
+  outline: 3px solid #ffdf8b;
+  outline-offset: 1px;
+}
+
+.chat__composer-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
 /* Activité et profil */
 .event-list .profile { max-width: none; }
 .profile section { margin-top: 1.5rem; }
@@ -785,6 +888,8 @@ a {
   .profile__avatar-options { gap: 0.5rem; }
   .profile__avatar-option { width: 2.65rem; height: 2.65rem; }
   .page .create-event-page .form, .page .profile-page .profile { padding: 1.2rem; }
+  .chat__header { align-items: start; flex-direction: column; }
+  .chat__message { max-width: 92%; }
 }
 
 @media (max-width: 380px) {

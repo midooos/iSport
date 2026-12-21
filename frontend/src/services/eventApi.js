@@ -68,7 +68,8 @@ function toEvent(event) {
         startsAt: event.date + "T" + event.time,
         joined: event.participantsCount ?? 0,
         max: event.maxParticipants,
-        joinedByMe: event.joined ?? false
+        joinedByMe: event.joined ?? false,
+        organizerId: event.organizer?.id ?? null
     };
 }
 
@@ -252,4 +253,32 @@ export async function leaveEvent(id) {
     const data = await readJsonResponse(response, "Impossible de quitter l'événement.");
 
     return toEvent(data);
+}
+
+// ======================================
+// 9. CHAT D'UN EVENEMENT
+// ======================================
+
+export async function fetchEventMessages(id) {
+    const response = await requestApi("/api/events/" + id + "/messages", {
+        headers: authHeaders()
+    });
+
+    const data = await readJsonResponse(response, "Impossible de charger les messages.");
+
+    if (!Array.isArray(data)) {
+        throw new Error("La liste des messages reçue est invalide.");
+    }
+
+    return data;
+}
+
+export async function postEventMessage(id, content) {
+    const response = await requestApi("/api/events/" + id + "/messages", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ content })
+    });
+
+    return readJsonResponse(response, "Impossible d'envoyer le message.");
 }
