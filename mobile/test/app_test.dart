@@ -11,6 +11,7 @@ import 'package:isport_mobile/app.dart';
 import 'package:isport_mobile/services/activity_service.dart';
 import 'package:isport_mobile/services/auth_service.dart';
 import 'package:isport_mobile/services/event_service.dart';
+import 'package:isport_mobile/services/profile_service.dart';
 
 http.Response jsonResponse(Object body, int status) => http.Response.bytes(
   utf8.encode(jsonEncode(body)),
@@ -44,6 +45,11 @@ class FakeBackend {
   final requests = <http.Request>[];
   bool tokenExpired = false;
   bool conflict = false;
+  Map<String, Object?> profile = {
+    'id': 1,
+    'login': 'demo',
+    'email': 'demo@isport.com',
+  };
   List<Map<String, Object?>> events = [
     event(1, 'Foot à 5', 'Football', count: 2, joined: true),
     event(2, 'Basket 3x3', 'Basketball', count: 6, max: 6),
@@ -99,6 +105,13 @@ class FakeBackend {
     }
     if (request.url.path == '/api/events/history') {
       return jsonResponse([events.first], 200);
+    }
+    if (request.url.path == '/api/users/me') {
+      if (request.method == 'PUT') {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        profile = {'id': 1, 'login': body['login'], 'email': body['email']};
+      }
+      return jsonResponse(profile, 200);
     }
     if (request.url.path == '/api/assistant/analytics') {
       return jsonResponse({
@@ -156,6 +169,7 @@ void main() {
         auth: AuthService(api),
         activity: ActivityService(api),
         events: EventService(api),
+        profile: ProfileService(api),
       ),
     );
     await tester.pumpAndSettle();
@@ -243,6 +257,31 @@ void main() {
       Navigator.of(tester.element(find.text('Connexion'))).canPop(),
       isFalse,
     );
+  });
+
+  testWidgets('le profil affiche puis modifie les informations', (
+    tester,
+  ) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+
+    await tester.tap(find.byTooltip('Mon profil'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mon profil'), findsOneWidget);
+    expect(find.text('demo'), findsOneWidget);
+    expect(find.text('demo@isport.com'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('profile-login')), 'samir');
+    await tester.enterText(
+      find.byKey(const Key('profile-email')),
+      'samir@isport.com',
+    );
+    await tester.tap(find.byKey(const Key('profile-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Profil modifié avec succès.'), findsOneWidget);
+    expect(backend.requests.last.method, 'PUT');
+    expect(backend.requests.last.url.path, '/api/users/me');
   });
 
   testWidgets(
@@ -398,6 +437,7 @@ void main() {
         auth: AuthService(api),
         activity: ActivityService(api),
         events: EventService(api),
+        profile: ProfileService(api),
       ),
     );
     await tester.pumpAndSettle();

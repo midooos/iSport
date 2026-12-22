@@ -168,6 +168,11 @@ class _EventsScreenState extends State<EventsScreen> {
             onPressed: () => Navigator.of(context).pushNamed(AppRoutes.history),
           ),
           IconButton(
+            tooltip: 'Mon profil',
+            icon: const Icon(Icons.person),
+            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.profile),
+          ),
+          IconButton(
             tooltip: 'Se déconnecter',
             icon: const Icon(Icons.logout),
             onPressed: _logout,

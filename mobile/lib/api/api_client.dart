@@ -46,6 +46,10 @@ class ApiClient {
     return _send('POST', path, body: body);
   }
 
+  Future<dynamic> put(String path, {Object? body}) {
+    return _send('PUT', path, body: body);
+  }
+
   Future<dynamic> _send(String method, String path,
       {Map<String, String>? query, Object? body}) async {
     final uri = Uri.parse('$baseUrl$path').replace(
