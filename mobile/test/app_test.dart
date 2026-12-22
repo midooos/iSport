@@ -224,6 +224,27 @@ void main() {
     expect(backend.requests.last.url.path, '/api/auth/register');
   });
 
+  testWidgets('retour depuis l\'inscription ne restaure pas la connexion', (
+    tester,
+  ) async {
+    await startApp(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('login-email')),
+      'prefilled@isport.com',
+    );
+    await tester.tap(find.byKey(const Key('login-register')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('register-back-login')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connexion'), findsOneWidget);
+    expect(
+      Navigator.of(tester.element(find.text('Connexion'))).canPop(),
+      isFalse,
+    );
+  });
+
   testWidgets(
     'mauvais mot de passe : message d\'erreur, on reste sur la connexion',
     (tester) async {

@@ -37,6 +37,24 @@ const messageJson = {
   'author': {'id': 3, 'login': 'sami'},
 };
 
+class FailingSecureStorage extends FlutterSecureStorage {
+  const FailingSecureStorage();
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    throw Exception('write failed');
+  }
+}
+
 void main() {
   late TokenStorage storage;
 
@@ -319,5 +337,14 @@ void main() {
       await const FlutterSecureStorage().read(key: 'isport_token'),
       isNull,
     );
+  });
+
+  test('un échec d\'écriture ne garde pas le token en cache', () async {
+    final failingStorage = TokenStorage(
+      secureStorage: const FailingSecureStorage(),
+    );
+
+    await expectLater(failingStorage.save('jwt-failed'), throwsException);
+    expect(await failingStorage.read(), isNull);
   });
 }

@@ -148,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? null
                             : () =>
                                   Navigator.of(context)
-                                      .pushNamed(AppRoutes.register),
+                                      .pushReplacementNamed(AppRoutes.register),
                         child: const Text("Créer un compte"),
                       ),
                     ],

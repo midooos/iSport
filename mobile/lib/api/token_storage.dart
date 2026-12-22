@@ -18,8 +18,8 @@ class TokenStorage {
   }
 
   Future<void> save(String token) async {
-    _cached = token;
     await _secureStorage.write(key: _key, value: token);
+    _cached = token;
   }
 
   Future<void> clear() async {
