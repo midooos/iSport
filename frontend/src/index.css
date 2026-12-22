@@ -943,11 +943,33 @@ a {
   font-size: 1rem;
 }
 
+.profile__history-link {
+  display: inline-flex;
+  margin-top: 1rem;
+}
+
 .profile__stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
   margin: 0.75rem 0 0;
+}
+
+.event-history__section {
+  margin-top: 2rem;
+}
+
+.event-history__section h2 {
+  margin-bottom: 1rem;
+  font-size: 1.35rem;
+}
+
+.event-history__empty {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  color: var(--ink-soft);
 }
 
 .profile__stat {

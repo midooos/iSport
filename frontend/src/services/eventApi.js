@@ -128,6 +128,19 @@ export async function fetchUpcomingEvents(sport) {
     return data.map(toEvent);
 }
 
+export async function fetchEventHistory() {
+    const response = await requestApi("/api/events/history", {
+        headers: authHeaders()
+    });
+
+    const data = await readJsonResponse(response, "Impossible de charger l'historique des événements.");
+
+    if (!Array.isArray(data)) {
+        throw new Error("La liste de l'historique reçue est invalide.");
+    }
+    return data.map(toEvent);
+}
+
 export async function fetchEvent(id) {
     const response = await requestApi("/api/events/" + id, {
         headers: authHeaders()

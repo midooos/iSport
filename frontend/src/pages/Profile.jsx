@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
 import Input from "../components/Input.jsx";
@@ -214,6 +214,9 @@ export default function Profile() {
               </div>
             </dl>
           )}
+          <Link className="btn btn--secondary profile__history-link" to="/profile/history">
+            Voir l'historique de mes événements
+          </Link>
         </section>
 
         <div className="profile__avatar-picker">
