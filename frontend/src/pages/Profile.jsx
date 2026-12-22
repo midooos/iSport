@@ -1,8 +1,19 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
+import Input from "../components/Input.jsx";
 import { useAuth } from "../context/useAuth.js";
-import { getMe } from "../services/api.js";
+import {
+  changePassword,
+  getMe,
+  updateMe,
+} from "../services/api.js";
+import {
+  validatePasswordChange,
+  validateProfile,
+} from "../utils/validation.js";
+import { getAssistantData } from "../services/assistantApi.js";
 
 const AVATARS = [
   { id: "football", label: "Football", emoji: "⚽" },
@@ -21,11 +32,29 @@ function readAvatar(userId) {
 }
 
 export default function Profile() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
   const [selectedAvatar, setSelectedAvatar] = useState(() => readAvatar(user.id));
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [profileValues, setProfileValues] = useState({
+    login: user.login,
+    email: user.email,
+  });
+  const [profileErrors, setProfileErrors] = useState({});
   const [profileError, setProfileError] = useState("");
+  const [profileNotice, setProfileNotice] = useState("");
+  const [profilePending, setProfilePending] = useState(false);
+  const [passwordValues, setPasswordValues] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [passwordErrors, setPasswordErrors] = useState({});
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordNotice, setPasswordNotice] = useState("");
+  const [passwordPending, setPasswordPending] = useState(false);
+  const [stats, setStats] = useState(null);
   const avatar = AVATARS.find((option) => option.id === selectedAvatar) ?? AVATARS[0];
 
   const handleAvatarChange = (avatarId) => {
@@ -33,10 +62,19 @@ export default function Profile() {
     setSelectedAvatar(avatarId);
   };
 
-  // On affiche tout de suite les infos gardées à la connexion, puis on vérifie auprès du back.
-  // Si le token n'est plus valable (401), on déconnecte l'utilisateur.
   useEffect(() => {
-    getMe().catch((error) => {
+    let ignore = false;
+
+    Promise.all([
+      getMe(),
+      getAssistantData("analytics")
+    ]).then(([profile, activity]) => {
+      if (ignore) return;
+      updateUser(profile);
+      setProfileValues({ login: profile.login, email: profile.email });
+      setStats(activity);
+    }).catch((error) => {
+      if (ignore) return;
       if (error.status === 401) {
         logout();
         navigate("/login", {
@@ -45,11 +83,85 @@ export default function Profile() {
         });
         return;
       }
-      setProfileError(error.message);
+      setLoadError(error.message);
     }).finally(() => {
-      setLoading(false);
+      if (!ignore) setLoading(false);
     });
-  }, [logout, navigate]);
+
+    return () => {
+      ignore = true;
+    };
+  }, [logout, navigate, updateUser]);
+
+  function handleUnauthorized(error) {
+    if (error.status !== 401) return false;
+    logout();
+    navigate("/login", {
+      replace: true,
+      state: { message: "Ta session a expiré. Reconnecte-toi." }
+    });
+    return true;
+  }
+
+  function changeProfile(event) {
+    const { name, value } = event.target;
+    setProfileValues((current) => ({ ...current, [name]: value }));
+  }
+
+  async function handleProfileSubmit(event) {
+    event.preventDefault();
+    setProfileNotice("");
+    setProfileError("");
+
+    const errors = validateProfile(profileValues);
+    setProfileErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    setProfilePending(true);
+    try {
+      const updated = await updateMe({
+        login: profileValues.login.trim(),
+        email: profileValues.email.trim(),
+      });
+      updateUser(updated);
+      setProfileValues({ login: updated.login, email: updated.email });
+      setProfileNotice("Profil modifié avec succès.");
+    } catch (error) {
+      if (!handleUnauthorized(error)) setProfileError(error.message);
+    } finally {
+      setProfilePending(false);
+    }
+  }
+
+  function changePasswordValue(event) {
+    const { name, value } = event.target;
+    setPasswordValues((current) => ({ ...current, [name]: value }));
+  }
+
+  async function handlePasswordSubmit(event) {
+    event.preventDefault();
+    setPasswordNotice("");
+    setPasswordError("");
+
+    const errors = validatePasswordChange(passwordValues);
+    setPasswordErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    setPasswordPending(true);
+    try {
+      await changePassword(passwordValues);
+      setPasswordValues({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+      setPasswordNotice("Mot de passe modifié avec succès.");
+    } catch (error) {
+      if (!handleUnauthorized(error)) setPasswordError(error.message);
+    } finally {
+      setPasswordPending(false);
+    }
+  }
 
   return (
     <div className="profile-page">
@@ -60,7 +172,7 @@ export default function Profile() {
 
       <Card as="section" className="profile">
         {loading && <p role="status">Vérification du profil...</p>}
-        {profileError && <p className="field__error" role="alert">{profileError}</p>}
+        {loadError && <p className="field__error" role="alert">{loadError}</p>}
 
         <div className="profile__header">
           <span className="profile__avatar" aria-hidden="true">
@@ -83,6 +195,27 @@ export default function Profile() {
           </div>
         </dl>
 
+        <section className="profile__activity" aria-labelledby="activity-title">
+          <h3 id="activity-title">Mon activité</h3>
+          {loading && <p role="status">Chargement des statistiques...</p>}
+          {stats && (
+            <dl className="profile__stats">
+              <div className="profile__stat">
+                <dt>Événements rejoints</dt>
+                <dd>{stats.joined}</dd>
+              </div>
+              <div className="profile__stat">
+                <dt>Événements créés</dt>
+                <dd>{stats.created}</dd>
+              </div>
+              <div className="profile__stat">
+                <dt>Rencontres commencées</dt>
+                <dd>{stats.completed}</dd>
+              </div>
+            </dl>
+          )}
+        </section>
+
         <div className="profile__avatar-picker">
           <h3>Choisis ton avatar</h3>
           <p>Ton choix est enregistré dans ce navigateur.</p>
@@ -101,6 +234,79 @@ export default function Profile() {
             ))}
           </div>
         </div>
+
+        <section className="profile__section">
+          <h3>Modifier mes informations</h3>
+          <form className="form profile__form" onSubmit={handleProfileSubmit} noValidate>
+            <Input
+              label="Nom d'utilisateur"
+              id="profile-login"
+              name="login"
+              type="text"
+              value={profileValues.login}
+              onChange={changeProfile}
+              error={profileErrors.login}
+              autoComplete="username"
+            />
+            <Input
+              label="Email"
+              id="profile-email"
+              name="email"
+              type="email"
+              value={profileValues.email}
+              onChange={changeProfile}
+              error={profileErrors.email}
+              autoComplete="email"
+            />
+            {profileError && <p className="field__error" role="alert">{profileError}</p>}
+            {profileNotice && <p className="notice" role="status">{profileNotice}</p>}
+            <Button type="submit" disabled={profilePending}>
+              {profilePending ? "Modification en cours..." : "Enregistrer les informations"}
+            </Button>
+          </form>
+        </section>
+
+        <section className="profile__section">
+          <h3>Modifier mon mot de passe</h3>
+          <form className="form profile__form" onSubmit={handlePasswordSubmit} noValidate>
+            <Input
+              label="Mot de passe actuel"
+              id="current-password"
+              name="currentPassword"
+              type="password"
+              value={passwordValues.currentPassword}
+              onChange={changePasswordValue}
+              error={passwordErrors.currentPassword}
+              autoComplete="current-password"
+            />
+            <Input
+              label="Nouveau mot de passe"
+              id="new-password"
+              name="newPassword"
+              type="password"
+              value={passwordValues.newPassword}
+              onChange={changePasswordValue}
+              error={passwordErrors.newPassword}
+              hint="8 caractères minimum."
+              autoComplete="new-password"
+            />
+            <Input
+              label="Confirmer le nouveau mot de passe"
+              id="confirm-password"
+              name="confirmPassword"
+              type="password"
+              value={passwordValues.confirmPassword}
+              onChange={changePasswordValue}
+              error={passwordErrors.confirmPassword}
+              autoComplete="new-password"
+            />
+            {passwordError && <p className="field__error" role="alert">{passwordError}</p>}
+            {passwordNotice && <p className="notice" role="status">{passwordNotice}</p>}
+            <Button type="submit" disabled={passwordPending}>
+              {passwordPending ? "Modification en cours..." : "Modifier le mot de passe"}
+            </Button>
+          </form>
+        </section>
       </Card>
     </div>
   );

@@ -5,15 +5,39 @@ import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.isport.dto.ParticipantResponse;
+import com.isport.dto.PublicEventResponse;
 import com.isport.entity.Event;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
+
+    boolean existsByIdAndParticipants_Id(Long id, Long userId);
+
+    @Query("""
+        select new com.isport.dto.ParticipantResponse(u.id, u.login)
+        from Event e join e.participants u
+        where e.id = :eventId
+        order by u.login asc
+        """)
+    List<ParticipantResponse> findParticipants(@Param("eventId") Long eventId);
+
+    // Projection publique sans compte, liste de participants ni état personnel.
+    @Query("""
+        select new com.isport.dto.PublicEventResponse(
+            e.title, e.sport, e.startsAt, e.place, e.maxParticipants - size(e.participants))
+        from Event e
+        where e.startsAt > :now and (:sportKey is null or e.sportKey = :sportKey)
+        order by e.startsAt, e.id
+        """)
+    List<PublicEventResponse> publicPreview(
+        @Param("now") LocalDateTime now, @Param("sportKey") String sportKey, Pageable limit);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Event e where e.id = :id")
@@ -36,15 +60,66 @@ public interface EventRepository extends JpaRepository<Event, Long> {
         left join e.organizer o
         """;
 
-    // Événements à venir, du plus proche au plus lointain (index idx_events_starts_at)
-    @Query(UPCOMING_SUMMARY + " where e.startsAt >= :from order by e.startsAt asc, e.id asc")
-    List<EventSummary> findUpcoming(@Param("from") LocalDateTime from, @Param("userId") Long userId);
+    // Événements à venir, du plus proche au plus lointain.
+    // La date utilise l'index starts_at ; le sport utilise sport_key + starts_at.
+    // Une recherche de lieu vide est ignorée et une recherche renseignée est insensible à la casse.
+    @Query(UPCOMING_SUMMARY + """
+         where e.startsAt >= :from
+           and (:sportKey is null or e.sportKey = :sportKey)
+         order by e.startsAt asc, e.id asc
+        """)
+    List<EventSummary> findUpcoming(
+        @Param("from") LocalDateTime from,
+        @Param("sportKey") String sportKey,
+        @Param("userId") Long userId);
 
-    // Même chose, pour un seul sport (index idx_events_sport_key_starts_at)
-    @Query(UPCOMING_SUMMARY + " where e.sportKey = :sportKey and e.startsAt >= :from order by e.startsAt asc, e.id asc")
-    List<EventSummary> findUpcomingBySport(@Param("sportKey") String sportKey,
-                                           @Param("from") LocalDateTime from,
-                                           @Param("userId") Long userId);
+    @Query(UPCOMING_SUMMARY + """
+         where e.startsAt >= :from
+           and (:sportKey is null or e.sportKey = :sportKey)
+           and lower(e.place) like lower(:location)
+         order by e.startsAt asc, e.id asc
+        """)
+    List<EventSummary> findUpcomingByLocation(
+        @Param("from") LocalDateTime from,
+        @Param("sportKey") String sportKey,
+        @Param("location") String location,
+        @Param("userId") Long userId);
+
+    @Query(UPCOMING_SUMMARY + """
+         where e.startsAt >= :from
+           and e.startsAt < :to
+           and (:sportKey is null or e.sportKey = :sportKey)
+         order by e.startsAt asc, e.id asc
+        """)
+    List<EventSummary> findUpcomingByDate(
+        @Param("from") LocalDateTime from,
+        @Param("to") LocalDateTime to,
+        @Param("sportKey") String sportKey,
+        @Param("userId") Long userId);
+
+    @Query(UPCOMING_SUMMARY + """
+         where e.startsAt >= :from
+           and e.startsAt < :to
+           and (:sportKey is null or e.sportKey = :sportKey)
+           and lower(e.place) like lower(:location)
+         order by e.startsAt asc, e.id asc
+        """)
+    List<EventSummary> findUpcomingByDateAndLocation(
+        @Param("from") LocalDateTime from,
+        @Param("to") LocalDateTime to,
+        @Param("sportKey") String sportKey,
+        @Param("location") String location,
+        @Param("userId") Long userId);
+    // Historique personnel : seules les inscriptions conservées sont renvoyées.
+    @Query(UPCOMING_SUMMARY + """
+        where exists (
+            select 1 from Event e2 join e2.participants p
+            where e2.id = e.id and p.id = :userId
+        ) and e.startsAt < :now
+        order by e.startsAt desc, e.id desc
+        """)
+    List<EventSummary> findHistory(@Param("now") LocalDateTime now,
+                                   @Param("userId") Long userId);
 
     // US-20 : historique de l'utilisateur, passés et à venir, du plus ancien au plus récent.
     // Ce sont les événements qu'il organise ou auxquels il est inscrit

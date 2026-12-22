@@ -4,8 +4,12 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import AuthProvider from "./context/AuthProvider.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import CreateEvent from "./pages/CreateEvent.jsx";
+import EventChat from "./pages/EventChat.jsx";
+import EditEvent from "./pages/EditEvent.jsx";
+import EventDetail from "./pages/EventDetail.jsx";
 import Login from "./pages/Login.jsx";
 import Profile from "./pages/Profile.jsx";
+import Assistant from "./pages/Assistant.jsx";
 import Register from "./pages/Register.jsx";
 
 function NotFound() {
@@ -32,8 +36,33 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="events/:id/chat"
+            element={
+              <ProtectedRoute>
+                <EventChat />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="events/:id/edit"
+            element={
+              <ProtectedRoute>
+                <EditEvent />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="events/:id"
+            element={
+              <ProtectedRoute>
+                <EventDetail />
+              </ProtectedRoute>
+            }
+          />
           <Route path="register" element={<Register />} />
           <Route path="login" element={<Login />} />
+          <Route path="assistant" element={<ProtectedRoute><Assistant /></ProtectedRoute>} />
           <Route
             path="profile"
             element={

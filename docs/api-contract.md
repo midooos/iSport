@@ -15,6 +15,90 @@ Ce document dit au front et au back comment ils se parlent .
 
 Codes utilisés : `400` données invalides, `401` pas connecté ou token invalide, `404` introuvable, `409` conflit (déjà inscrit, événement complet, email déjà utilisé).
 
+## Accueil public
+
+### GET /api/public/events
+
+Sans session, cette route retourne au maximum trois événements futurs non annulés, par date
+de début puis par identifiant. Le paramètre facultatif `sport` filtre avant la limite,
+sans tenir compte de la casse. Pour le basket, utiliser `?sport=Basketball`.
+Chaque élément contient `title`, `sport`, `startsAt` (date et heure locales ISO),
+`location` et `availablePlaces` (zéro si complet). Une liste vide indique qu'il n'y a
+aucune rencontre correspondante. La liste complète et les actions nécessitent toujours un JWT.
+
+## Assistant IA — US-26
+
+Toutes les routes sont protégées par JWT (`401` sans session valide).
+
+### POST /api/assistant/chat
+
+```json
+{"message":"Et à Tunis ?","context":{"topic":"EVENTS","period":"ANY","sport":"Padel","location":"ariana","fromTime":"18:00:00"},"previous":["Du padel à Ariana après 18h"]}
+```
+
+Seul `message` est obligatoire (1 à 400 caractères, hors chaîne vide ou blanche).
+Renvoyer le `context` de la réponse précédente pour affiner la demande.
+`previous` contient jusqu'à trois messages utilisateur de 400 caractères chacun pour Ollama.
+Les entrées invalides donnent `400`. L'identité vient du JWT.
+
+La réponse `200` contient `reply`, `engine` (`OLLAMA`, `GROK` ou `LOCAL` pour les règles directes),
+`context`, `events` et `activity`. Les deux derniers champs sont nuls hors demande correspondante.
+
+- `EVENTS` renvoie jusqu'à cinq propositions disponibles au format de la route de recommandations.
+  Les filtres portent sur le sport, le lieu, la période et l'heure locale de début
+  (`fromTime` inclus, `beforeTime` exclu). « Actualiser » relit la base sans interroger de modèle.
+- `ACTIVITY` renvoie `firstDay` et `lastDay` inclus, puis `registered` et `organized`.
+  Chaque groupe contient `total`, `started`, `upcoming` et `bySport`. Le serveur utilise
+  les dates locales de début des rencontres en cours de validité, du lundi au dimanche pour
+  la semaine et du premier au dernier jour du mois. Une rencontre qui a commencé n'atteste
+  aucune présence. Un organisateur peut aussi être inscrit.
+- Les périodes reconnues sont `TODAY`, `TOMORROW`, `WEEK`, `WEEKEND`, `MONTH`, `ANY` (recherche sans date).
+  L'activité utilise la semaine par défaut. La route de conversation ne modifie aucune inscription.
+
+### GET /api/assistant/recommendations
+
+Réponse `200` avec une liste de zéro à cinq objets contenant `event` (l'objet événement complet)
+et `reason` (explication en français). Seules les rencontres futures, ouvertes et non rejointes
+sont éligibles. Sans clé, ou si le modèle échoue, les sports déjà pratiqués passent en premier,
+puis les dates les plus proches. Les propositions invalides sont ignorées.
+Pour s'inscrire, utiliser POST /api/events/{id}/join. En cas de `404` ou `409`, actualiser la liste.
+
+### GET /api/assistant/analytics
+
+Exemple de réponse `200`
+
+```json
+{"joined":3,"completed":2,"created":1,"bySport":{"tennis":2,"padel":1},"byMonth":{"2026-11":2,"2026-12":1}}
+```
+
+`joined` compte les inscriptions conservées, `completed` celles dont l'heure de début est passée
+et `created` les événements organisés. Organiser ne vaut pas inscription. Les répartitions portent
+sur les inscriptions, par sport en minuscules et par mois de la rencontre. Les mois vides sont omis.
+
+### GET /api/users/me/events (connecté) : US-20
+
+Historique de l'utilisateur connecté. On y trouve les événements qu'il organise et ceux auxquels il est inscrit, séparés en deux listes d'objets événement :
+
+- `upcoming` : les événements à venir, du plus proche au plus lointain ;
+- `past` : les événements passés, du plus récent au plus ancien.
+
+```json
+{
+  "upcoming": [ { "id": 12, "title": "Match de foot du samedi", "joined": true, "organizer": { "id": 5, "login": "sami" }, "...": "..." } ],
+  "past": [ { "id": 4, "title": "Footing du dimanche", "joined": false, "organizer": { "id": 3, "login": "mohamed" }, "...": "..." } ]
+}
+```
+
+Pour savoir le rôle de l'utilisateur dans un événement : `organizer.id` égal à son id veut dire qu'il l'organise, `joined` à `true` veut dire qu'il y est inscrit. Les deux peuvent être vrais en même temps. Un événement n'apparaît qu'une fois, même si les deux sont vrais. Les listes sont vides si l'utilisateur n'a aucun événement.
+
+- `200` : `{ "upcoming": [...], "past": [...] }`
+- `401` : pas connecté
+
+### GET /api/events/history
+
+Réponse `200` avec la liste des événements passés auxquels l'utilisateur connecté a participé,
+du plus récent au plus ancien. Chaque objet suit le contrat de l'objet événement.
+
 ## Objet événement
 
 C'est ce que renvoient toutes les routes qui parlent d'un événement.
@@ -69,24 +153,19 @@ Corps : `{ "email": "mohamed@mail.com", "password": "motdepasse1" }`
 - `200` : `{ "id": 3, "login": "mohamed", "email": "mohamed@mail.com" }`
 - `401` : pas connecté
 
-### GET /api/users/me/events (connecté) : US-20
+### PUT /api/users/me (connecté) — KAN-91
 
-Historique de l'utilisateur connecté. On y trouve les événements qu'il organise et ceux auxquels il est inscrit, séparés en deux listes d'objets événement :
+Envoyer `{"login":"sami","email":"sami@example.org"}`. Le login est limité à 50 caractères.
+L'email est enregistré en minuscules. Réponse `200` avec le même objet que GET /api/users/me.
+Les champs invalides donnent `400`, un email ou login déjà pris donne `409`.
 
-- `upcoming` : les événements à venir, du plus proche au plus lointain ;
-- `past` : les événements passés, du plus récent au plus ancien.
+### PUT /api/users/me/password (connecté) — KAN-91
 
-```json
-{
-  "upcoming": [ { "id": 12, "title": "Match de foot du samedi", "joined": true, "organizer": { "id": 5, "login": "sami" }, "...": "..." } ],
-  "past": [ { "id": 4, "title": "Footing du dimanche", "joined": false, "organizer": { "id": 3, "login": "mohamed" }, "...": "..." } ]
-}
-```
-
-Pour savoir le rôle de l'utilisateur dans un événement : `organizer.id` égal à son id veut dire qu'il l'organise, `joined` à `true` veut dire qu'il y est inscrit. Les deux peuvent être vrais en même temps. Un événement n'apparaît qu'une fois, même si les deux sont vrais. Les listes sont vides si l'utilisateur n'a aucun événement.
-
-- `200` : `{ "upcoming": [...], "past": [...] }`
-- `401` : pas connecté
+Envoyer `{"currentPassword":"<actuel>","newPassword":"<nouveau>","confirmPassword":"<nouveau>"}`.
+Réponse `204` sans corps. Un mot de passe actuel incorrect, une confirmation différente
+ou un nouveau mot de passe invalide (minimum 8 caractères, maximum 72 octets UTF-8) donnent `400`.
+Les deux routes renvoient `401` sans JWT valide ou si le compte a disparu.
+Les JWT déjà émis restent valides jusqu'à leur expiration.
 
 ### POST /api/events (connecté) : US-05
 
@@ -102,12 +181,52 @@ Règles : tous les champs sont obligatoires, la date ne doit pas être passée, 
 - `400` : un champ est invalide
 - `401` : pas connecté
 
+### PUT et DELETE /api/events/{id} (organisateur) — US-11
+
+PUT accepte le même corps complet que la création. Réponse `200` avec l'événement mis à jour.
+L'organisateur et les inscriptions restent inchangés. Une capacité égale au nombre d'inscrits donne `COMPLET`.
+DELETE sans corps répond `204`. L'annulation conserve les données en base et rend l'événement inaccessible.
+
+- `400` pour des champs invalides ou une nouvelle date passée
+- `401` sans JWT valide, `403` pour un autre utilisateur
+- `404` pour un événement absent ou déjà annulé
+- `409` si l'événement a commencé ou si la capacité demandée est inférieure au nombre d'inscrits
+
 ### GET /api/events (connecté) : US-06 et US-15
 
-Renvoie les événements à venir, triés par date (du plus proche au plus lointain). Avec `?sport=football`, ne garde que ceux de ce sport.
+Renvoie les événements à venir, triés par date (du plus proche au plus lointain).
+Les paramètres facultatifs peuvent être combinés :
+
+- `sport` filtre sans tenir compte de la casse.
+- `date` conserve uniquement le jour indiqué au format `2026-12-05`.
+- `location` recherche une sous-chaîne du lieu sans tenir compte de la casse.
 
 - `200` : une liste d'objets événement
 - `401` : pas connecté
+
+### GET /api/events/{id} (connecté) — KAN-78
+
+Renvoie l'objet événement complet pour la page détail.
+
+- `200` : l'objet événement
+- `401` : pas connecté
+- `404` : événement absent ou annulé
+
+### GET /api/events/{id}/participants (connecté) — KAN-78
+
+Renvoie les participants triés par nom d'utilisateur. Chaque élément contient `id` et `login`.
+
+- `200` : une liste de participants, éventuellement vide
+- `401` : pas connecté
+- `404` : événement absent ou annulé
+
+### Application mobile — KAN-107 et KAN-108
+
+Le client Flutter combine `sport`, `date` (jour local au format `2026-12-05`) et `location`
+sur GET /api/events. Il ignore les champs vides et applique aussi le jour et la recherche
+de lieu sans distinction de casse côté mobile tant que le serveur du Sprint 1 ignore ces paramètres.
+Les deux actions ci-dessous remplacent la carte avec la réponse du serveur. Une erreur
+`401` renvoie à la connexion, `404` ou `409` déclenche une actualisation.
 
 ### POST /api/events/{id}/join (connecté) : US-08 et US-10
 
@@ -125,3 +244,24 @@ Pas de corps. Si l'événement était complet, il repasse à `OUVERT`.
 - `404` : événement introuvable
 - `409` : l'utilisateur n'était pas inscrit
 
+### Chat de l’événement — KAN-80
+
+Un JWT valide et une inscription active sont nécessaires pour lire ou écrire.
+L’organisateur conserve l’accès même sans inscription. Quitter l’événement retire
+immédiatement les deux droits aux autres joueurs. Une annulation ferme le chat.
+
+**GET /api/events/{id}/messages** renvoie `200` et une liste par ordre chronologique,
+vide si personne n’a encore écrit. Chaque message a la forme suivante.
+
+```json
+{"id":1,"content":"Je ramène un ballon.","sentAt":"2026-12-04T19:12:05","author":{"id":3,"login":"mohamed"}}
+```
+
+**POST /api/events/{id}/messages** accepte `{"content":"Je ramène un ballon."}`
+et renvoie `201` avec le message créé. Le texte ne peut pas être vide ni dépasser
+500 caractères. Les espaces aux extrémités sont retirés.
+
+- `400` si le contenu est invalide
+- `401` sans session valide
+- `403` pour un utilisateur extérieur à la rencontre
+- `404` si l’événement est absent ou annulé

@@ -1,5 +1,5 @@
 
-const TOKEN_KEY = "isport_token";
+export const TOKEN_KEY = "isport_token";
 
 function apiError(message, status) {
   const error = new Error(message);
@@ -57,6 +57,12 @@ export async function readJsonResponse(response, fallbackMessage) {
   }
 
   return data;
+}
+
+export async function getPublicEvents(sport, signal) {
+  const query = sport ? "?" + new URLSearchParams({ sport }) : "";
+  const response = await requestApi("/api/public/events" + query, { signal });
+  return readJsonResponse(response, "Impossible de charger les rencontres.");
 }
 
 // Vérifier si le backend répond
@@ -133,4 +139,42 @@ export async function getMe() {
   });
 
   return readJsonResponse(response, "Impossible de récupérer le profil");
+}
+
+export async function updateMe({ login, email }) {
+  const response = await requestApi("/api/users/me", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify({ login, email }),
+  });
+
+  return readJsonResponse(response, "Impossible de modifier le profil");
+}
+
+export async function changePassword({
+  currentPassword,
+  newPassword,
+  confirmPassword,
+}) {
+  const response = await requestApi("/api/users/me/password", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify({
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    }),
+  });
+
+  if (response.ok && response.status === 204) {
+    return;
+  }
+
+  await readJsonResponse(response, "Impossible de modifier le mot de passe");
 }

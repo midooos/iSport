@@ -1,17 +1,21 @@
 package com.isport.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.isport.dto.CreateEventRequest;
-import com.isport.dto.EventResponse;
 import com.isport.dto.MyEventsResponse;
+import com.isport.dto.EventResponse;
+import com.isport.dto.ParticipantResponse;
+import com.isport.dto.PublicEventResponse;
 import com.isport.entity.Event;
 import com.isport.entity.User;
 import com.isport.exception.ApiException;
@@ -57,6 +61,9 @@ public class EventService {
         Event event = eventRepository.findByIdForUpdate(eventId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
 
+        if (!event.getStartsAt().isAfter(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Cet événement a déjà commencé");
+        }
         if (event.getParticipants().stream().anyMatch(user -> currentUserId.equals(user.getId()))) {
             throw new ApiException(HttpStatus.CONFLICT, "Vous participez déjà à cet événement");
         }
@@ -85,6 +92,106 @@ public class EventService {
         return EventResponse.from(event, currentUserId);
     }
 
+    // Même verrou que join/leave pour vérifier la capacité et l'annulation sans course.
+    private Event lockOwnedEvent(Long id, Long userId) {
+        Event event = eventRepository.findByIdForUpdate(id)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        if (event.getOrganizer() == null || !userId.equals(event.getOrganizer().getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Seul l'organisateur peut modifier ou annuler cet événement");
+        }
+        if (!event.getStartsAt().isAfter(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Cet événement a déjà commencé");
+        }
+        return event;
+    }
+
+    @Transactional
+    public EventResponse update(Long id, CreateEventRequest request, Long userId) {
+        Event event = lockOwnedEvent(id, userId);
+        LocalDateTime start = LocalDateTime.of(request.date(), request.time());
+        if (!start.isAfter(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La date de l'événement est déjà passée");
+        }
+        if (request.maxParticipants() < event.getParticipants().size()) {
+            throw new ApiException(HttpStatus.CONFLICT, "La capacité est inférieure au nombre d'inscrits");
+        }
+        event.setTitle(request.title().trim());
+        event.setSport(request.sport().trim());
+        event.setStartsAt(start);
+        event.setPlace(request.location().trim());
+        event.setMaxParticipants(request.maxParticipants());
+        return EventResponse.from(event, userId);
+    }
+
+    @Transactional
+    public void cancel(Long id, Long userId) {
+        lockOwnedEvent(id, userId).cancel();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PublicEventResponse> publicPreview(String sport) {
+        String key = sport == null || sport.isBlank() ? null : Event.toSportKey(sport);
+        return eventRepository.publicPreview(LocalDateTime.now(), key, Pageable.ofSize(3));
+    }
+
+    // US-06 et US-15 : événements à venir, éventuellement filtrés par sport
+    @Transactional(readOnly = true)
+    public List<EventResponse> findUpcoming(String sport, LocalDate date, String location,
+                                             Long currentUserId) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime from = date == null
+            ? now
+            : now.isAfter(date.atStartOfDay()) ? now : date.atStartOfDay();
+        LocalDateTime to = date == null ? null : date.plusDays(1).atStartOfDay();
+        String sportKey = sport == null || sport.isBlank() ? null : Event.toSportKey(sport);
+        String locationPattern = location == null || location.isBlank()
+            ? null
+            : "%" + location.trim() + "%";
+
+        // Une seule requête SQL, quel que soit le nombre d'événements et de participants
+        List<EventSummary> rows;
+        if (to == null && locationPattern == null) {
+            rows = eventRepository.findUpcoming(from, sportKey, currentUserId);
+        }
+        else if (to == null) {
+            rows = eventRepository.findUpcomingByLocation(
+                from, sportKey, locationPattern, currentUserId);
+        }
+        else if (locationPattern == null) {
+            rows = eventRepository.findUpcomingByDate(
+                from, to, sportKey, currentUserId);
+        }
+        else {
+            rows = eventRepository.findUpcomingByDateAndLocation(
+                from, to, sportKey, locationPattern, currentUserId);
+        }
+
+        return rows.stream()
+            .map(EventResponse::from)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<EventResponse> findHistory(Long currentUserId) {
+        return eventRepository.findHistory(LocalDateTime.now(), currentUserId).stream()
+            .map(EventResponse::from)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public EventResponse findById(Long eventId, Long currentUserId) {
+        Event event = eventRepository.findById(eventId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        return EventResponse.from(event, currentUserId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ParticipantResponse> findParticipants(Long eventId) {
+        eventRepository.findById(eventId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        return eventRepository.findParticipants(eventId);
+    }
+
     // US-20 : historique de l'utilisateur connecté (événements qu'il organise ou auxquels il participe)
     // Une seule requête SQL, triée par date ; on sépare ensuite « à venir » et « passés ».
     @Transactional(readOnly = true)
@@ -104,23 +211,5 @@ public class EventService {
         Collections.reverse(past);
 
         return new MyEventsResponse(upcoming, past);
-    }
-
-    // US-06 et US-15 : événements à venir, éventuellement filtrés par sport
-    @Transactional(readOnly = true)
-    public List<EventResponse> findUpcoming(String sport, Long currentUserId) {
-        LocalDateTime now = LocalDateTime.now();
-
-        // Une seule requête SQL, quel que soit le nombre d'événements et de participants
-        List<EventSummary> rows;
-        if (sport == null || sport.isBlank()) {
-            rows = eventRepository.findUpcoming(now, currentUserId);
-        } else {
-            rows = eventRepository.findUpcomingBySport(Event.toSportKey(sport), now, currentUserId);
-        }
-
-        return rows.stream()
-            .map(EventResponse::from)
-            .toList();
     }
 }

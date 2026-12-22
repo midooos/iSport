@@ -104,6 +104,20 @@ class MyEventsTest {
     }
 
     @Test
+    void lesEvenementsAnnulesSontExclusDeChaqueListe() throws Exception {
+        Event past = saveEvent("Passé annulé", LocalDateTime.now().minusDays(1), other, me);
+        Event future = saveEvent("À venir annulé", LocalDateTime.now().plusDays(1), me);
+        past.cancel();
+        future.cancel();
+        eventRepository.saveAll(java.util.List.of(past, future));
+
+        mockMvc.perform(get("/api/users/me/events").header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.upcoming").isEmpty())
+            .andExpect(jsonPath("$.past").isEmpty());
+    }
+
+    @Test
     void sansEvenementRenvoieDeuxListesVides() throws Exception {
         saveEvent("Pas à moi", LocalDateTime.now().plusDays(1), other, other);
 

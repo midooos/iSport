@@ -24,6 +24,8 @@ function Input(props) {
                 value={props.value}
                 placeholder={props.placeholder}
                 onChange={props.onChange}
+                autoComplete={props.autoComplete}
+                disabled={props.disabled}
             />
         );
     }
