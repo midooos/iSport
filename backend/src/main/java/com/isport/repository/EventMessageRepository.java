@@ -22,7 +22,12 @@ public interface EventMessageRepository extends JpaRepository<EventMessage, Long
         left join event_message_reads r
           on r.event_id = m.event_id and r.user_id = :userId
         where m.author_id <> :userId
-          and (r.last_read_at is null or m.created_at > r.last_read_at)
+          and (
+            r.last_read_at is null
+            or m.created_at > r.last_read_at
+            or (m.created_at = r.last_read_at
+                and (r.last_read_message_id is null or m.id > r.last_read_message_id))
+          )
           and (
             e.organizer_id = :userId
             or exists (

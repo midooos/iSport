@@ -247,7 +247,7 @@ et renvoie `201` avec le message créé. Le texte ne peut pas être vide ni dép
 - `403` pour un utilisateur extérieur à la rencontre
 - `404` si l’événement est absent ou annulé
 
-### Notifications de nouveaux messages — KAN-82
+### Notifications de nouveaux messages — KAN-114
 
 **GET /api/events/messages/unread** renvoie les compteurs de messages non lus
 pour les événements auxquels l'utilisateur connecté participe ou qu'il organise.

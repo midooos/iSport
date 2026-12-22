@@ -43,14 +43,16 @@ public class EventMessageService {
         Event event = eventRepository.findById(eventId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
         requireAccess(event, currentUserId);
-        List<EventMessage> messages = messageRepository
-            .findByEventIdOrderByCreatedAtAscIdAsc(eventId);
-        if (!messages.isEmpty()) {
-            markRead(event, currentUserId, messages.get(messages.size() - 1).getCreatedAt());
-        }
-        return messages.stream()
+        List<EventMessage> messageList =
+            messageRepository.findByEventIdOrderByCreatedAtAscIdAsc(eventId);
+        List<MessageResponse> messages = messageList.stream()
             .map(MessageResponse::from)
             .toList();
+        if (!messageList.isEmpty()) {
+            EventMessage lastMessage = messageList.get(messageList.size() - 1);
+            markRead(event, currentUserId, lastMessage.getCreatedAt(), lastMessage.getId());
+        }
+        return messages;
     }
 
     @Transactional
@@ -75,10 +77,11 @@ public class EventMessageService {
             .toList();
     }
 
-    private void markRead(Event event, Long currentUserId, LocalDateTime lastReadAt) {
+    private void markRead(Event event, Long currentUserId,
+                          LocalDateTime lastReadAt, Long lastReadMessageId) {
         userRepository.findById(currentUserId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
-        readRepository.markRead(event.getId(), currentUserId, lastReadAt);
+        readRepository.markRead(event.getId(), currentUserId, lastReadAt, lastReadMessageId);
     }
 
     private void requireAccess(Event event, Long userId) {

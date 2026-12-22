@@ -33,22 +33,28 @@ public class EventMessageRead {
     @Column(name = "last_read_at", nullable = false)
     private LocalDateTime lastReadAt;
 
+    @Column(name = "last_read_message_id")
+    private Long lastReadMessageId;
+
     protected EventMessageRead() {
         // requis par JPA
     }
 
-    public EventMessageRead(Event event, User user, LocalDateTime lastReadAt) {
+    public EventMessageRead(Event event, User user, LocalDateTime lastReadAt, Long lastReadMessageId) {
         this.event = event;
         this.user = user;
         this.lastReadAt = lastReadAt;
+        this.lastReadMessageId = lastReadMessageId;
     }
 
-    public void markRead(LocalDateTime readAt) {
+    public void markRead(LocalDateTime readAt, Long messageId) {
         this.lastReadAt = readAt;
+        this.lastReadMessageId = messageId;
     }
 
     public Long getId() { return id; }
     public Event getEvent() { return event; }
     public User getUser() { return user; }
     public LocalDateTime getLastReadAt() { return lastReadAt; }
+    public Long getLastReadMessageId() { return lastReadMessageId; }
 }

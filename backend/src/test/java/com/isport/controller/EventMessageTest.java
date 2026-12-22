@@ -5,9 +5,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.reset;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,14 +27,18 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.isport.entity.Event;
 import com.isport.entity.User;
+import com.isport.repository.EventMessageReadRepository;
+import com.isport.repository.EventMessageRepository;
 import com.isport.repository.EventRepository;
 import com.isport.repository.UserRepository;
 import com.isport.security.JwtService;
+import com.isport.service.EventMessageService;
 
 // US-12 : GET et POST /api/events/{id}/messages
 @SpringBootTest
@@ -42,6 +57,18 @@ class EventMessageTest {
 
     @Autowired
     private JwtService jwtService;
+
+    @Autowired
+    private EventMessageService eventMessageService;
+
+    @Autowired
+    private EventMessageReadRepository eventMessageReadRepository;
+
+    @MockitoSpyBean
+    private EventMessageRepository eventMessageRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private String suffix;
     private User user;
@@ -164,6 +191,94 @@ class EventMessageTest {
                 .header("Authorization", participantToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void deuxLecturesConcurrentesPremieresNeCreentQuUneSeuleLigne() throws Exception {
+        postMessage(event.getId(), token, "Premier message").andExpect(status().isCreated());
+        List<com.isport.entity.EventMessage> messages =
+            eventMessageRepository.findByEventIdOrderByCreatedAtAscIdAsc(event.getId());
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            Future<?> first = executor.submit(() -> {
+                ready.countDown();
+                start.await(5, TimeUnit.SECONDS);
+                eventMessageService.findByEvent(event.getId(), user.getId());
+                return null;
+            });
+            Future<?> second = executor.submit(() -> {
+                ready.countDown();
+                start.await(5, TimeUnit.SECONDS);
+                eventMessageService.findByEvent(event.getId(), user.getId());
+                return null;
+            });
+
+            ready.await(5, TimeUnit.SECONDS);
+            start.countDown();
+            first.get(5, TimeUnit.SECONDS);
+            second.get(5, TimeUnit.SECONDS);
+        }
+        finally {
+            executor.shutdownNow();
+        }
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+            messages.get(0).getId(),
+            eventMessageReadRepository
+                .findByEvent_IdAndUser_Id(event.getId(), user.getId())
+                .orElseThrow()
+                .getLastReadMessageId());
+    }
+
+    @Test
+    void unMessageArrivePendantLaLectureSansFaireRegresserLeRepere() throws Exception {
+        postMessage(event.getId(), token, "Premier").andExpect(status().isCreated());
+        com.isport.entity.EventMessage premier =
+            eventMessageRepository.findByEventIdOrderByCreatedAtAscIdAsc(event.getId()).get(0);
+        CountDownLatch queryDone = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+
+        doAnswer(invocation -> {
+            List<com.isport.entity.EventMessage> messages = entityManager.createQuery(
+                "select m from EventMessage m where m.event.id = :eventId "
+                    + "order by m.createdAt asc, m.id asc",
+                com.isport.entity.EventMessage.class)
+                .setParameter("eventId", event.getId())
+                .getResultList();
+            queryDone.countDown();
+            release.await(5, TimeUnit.SECONDS);
+            return messages;
+        }).when(eventMessageRepository)
+            .findByEventIdOrderByCreatedAtAscIdAsc(event.getId());
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            Future<List<com.isport.dto.MessageResponse>> read = executor.submit(
+                () -> eventMessageService.findByEvent(event.getId(), user.getId()));
+            queryDone.await(5, TimeUnit.SECONDS);
+
+            postMessage(event.getId(), token, "Arrive pendant la lecture")
+                .andExpect(status().isCreated());
+            release.countDown();
+
+            List<com.isport.dto.MessageResponse> returned = read.get(5, TimeUnit.SECONDS);
+            org.junit.jupiter.api.Assertions.assertEquals(1, returned.size());
+            org.junit.jupiter.api.Assertions.assertEquals("Premier", returned.get(0).content());
+            org.junit.jupiter.api.Assertions.assertEquals(
+                premier.getId(),
+                eventMessageReadRepository
+                    .findByEvent_IdAndUser_Id(event.getId(), user.getId())
+                    .orElseThrow()
+                    .getLastReadMessageId());
+        }
+        finally {
+            release.countDown();
+            executor.shutdownNow();
+            reset(eventMessageRepository);
+        }
     }
 
     @Test
