@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.isport.dto.MyEventsResponse;
 import com.isport.dto.UserResponse;
+import com.isport.dto.UserStatsResponse;
 import com.isport.dto.UpdateProfileRequest;
 import com.isport.dto.ChangePasswordRequest;
 import jakarta.validation.Valid;
@@ -47,6 +48,11 @@ public class UserController {
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal Long userId) {
         return userService.getCurrentUser(userId);
+    }
+
+    @GetMapping("/me/stats")
+    public UserStatsResponse myStats(@AuthenticationPrincipal Long userId) {
+        return userService.getCurrentUserStats(userId);
     }
 
     // US-20 : GET /api/users/me/events : { upcoming: [...], past: [...] }
