@@ -7,6 +7,7 @@ import 'config.dart';
 import 'services/activity_service.dart';
 import 'services/auth_service.dart';
 import 'services/event_service.dart';
+import 'services/profile_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +19,7 @@ void main() {
       auth: AuthService(api),
       activity: ActivityService(api),
       events: EventService(api),
+      profile: ProfileService(api),
     ),
   );
 }

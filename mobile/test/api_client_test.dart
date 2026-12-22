@@ -8,6 +8,7 @@ import 'package:isport_mobile/api/token_storage.dart';
 import 'package:isport_mobile/services/activity_service.dart';
 import 'package:isport_mobile/services/auth_service.dart';
 import 'package:isport_mobile/services/event_service.dart';
+import 'package:isport_mobile/services/profile_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 http.Response jsonResponse(Object body, int status) => http.Response.bytes(
@@ -96,6 +97,41 @@ void main() {
     expect(event.isFull, isFalse);
     expect(event.joined, isTrue);
     expect(event.organizerLogin, 'sami');
+  });
+
+  test('le profil est lu puis modifié avec les bons champs', () async {
+    final requests = <http.Request>[];
+    final api = clientWith((request) async {
+      requests.add(request);
+      if (request.method == 'GET') {
+        return jsonResponse({
+          'id': 3,
+          'login': 'sami',
+          'email': 'sami@isport.com',
+        }, 200);
+      }
+      return jsonResponse({
+        'id': 3,
+        'login': 'samir',
+        'email': 'samir@isport.com',
+      }, 200);
+    });
+    final service = ProfileService(api);
+
+    final profile = await service.fetch();
+    final updated = await service.update(
+      login: ' samir ',
+      email: ' samir@isport.com ',
+    );
+
+    expect(profile.login, 'sami');
+    expect(updated.login, 'samir');
+    expect(requests.map((request) => request.method), ['GET', 'PUT']);
+    expect(requests.last.url.path, '/api/users/me');
+    expect(jsonDecode(requests.last.body), {
+      'login': 'samir',
+      'email': 'samir@isport.com',
+    });
   });
 
   test(
