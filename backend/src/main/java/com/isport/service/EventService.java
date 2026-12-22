@@ -2,6 +2,8 @@ package com.isport.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.springframework.data.domain.Pageable;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.isport.dto.CreateEventRequest;
+import com.isport.dto.MyEventsResponse;
 import com.isport.dto.EventResponse;
 import com.isport.dto.ParticipantResponse;
 import com.isport.dto.PublicEventResponse;
@@ -187,5 +190,26 @@ public class EventService {
         eventRepository.findById(eventId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
         return eventRepository.findParticipants(eventId);
+    }
+
+    // US-20 : historique de l'utilisateur connecté (événements qu'il organise ou auxquels il participe)
+    // Une seule requête SQL, triée par date ; on sépare ensuite « à venir » et « passés ».
+    @Transactional(readOnly = true)
+    public MyEventsResponse findMyEvents(Long currentUserId) {
+        LocalDateTime now = LocalDateTime.now();
+        List<EventResponse> upcoming = new ArrayList<>();
+        List<EventResponse> past = new ArrayList<>();
+
+        for (EventSummary row : eventRepository.findByOrganizerOrParticipant(currentUserId)) {
+            if (row.startsAt().isBefore(now)) {
+                past.add(EventResponse.from(row));
+            } else {
+                upcoming.add(EventResponse.from(row));
+            }
+        }
+        // Les passés du plus récent au plus ancien : le dernier match joué en premier
+        Collections.reverse(past);
+
+        return new MyEventsResponse(upcoming, past);
     }
 }
