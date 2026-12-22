@@ -3,7 +3,6 @@ package com.isport.service;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -82,12 +81,7 @@ public class EventMessageService {
                           LocalDateTime lastReadAt, Long lastReadMessageId) {
         userRepository.findById(currentUserId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
-        try {
-            readRepository.markRead(event.getId(), currentUserId, lastReadAt, lastReadMessageId);
-        } catch (DataIntegrityViolationException e) {
-            // PostgreSQL MERGE peut perdre une insertion simultanée sur la clé unique.
-            readRepository.markReadRetry(event.getId(), currentUserId, lastReadAt, lastReadMessageId);
-        }
+        readRepository.markRead(event.getId(), currentUserId, lastReadAt, lastReadMessageId);
     }
 
     private void requireAccess(Event event, Long userId) {
