@@ -2,6 +2,7 @@ package com.isport.repository;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Savepoint;
 import java.time.LocalDateTime;
 
 import javax.sql.DataSource;
@@ -9,6 +10,7 @@ import javax.sql.DataSource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -67,11 +69,13 @@ public class EventMessageReadRepositoryImpl implements EventMessageReadRepositor
         """;
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
+    private final DataSource dataSource;
     private final String databaseProductName;
     private final TransactionTemplate h2TransactionTemplate;
 
     public EventMessageReadRepositoryImpl(DataSource dataSource,
                                           PlatformTransactionManager transactionManager) {
+        this.dataSource = dataSource;
         this.jdbcTemplate = new NamedParameterJdbcTemplate(dataSource);
         this.h2TransactionTemplate = new TransactionTemplate(transactionManager);
         this.h2TransactionTemplate.setPropagationBehavior(
@@ -102,12 +106,44 @@ public class EventMessageReadRepositoryImpl implements EventMessageReadRepositor
             .addValue("lastReadAt", lastReadAt)
             .addValue("lastReadMessageId", lastReadMessageId);
         if ("H2".equalsIgnoreCase(databaseProductName)) {
-            return executeH2WithRetry(sql, parameters);
+            return executeH2WithSavepointAndRetry(sql, parameters);
         }
         return jdbcTemplate.update(sql, parameters);
     }
 
-    private int executeH2WithRetry(String sql, MapSqlParameterSource parameters) {
+    private int executeH2WithSavepointAndRetry(
+            String sql, MapSqlParameterSource parameters) {
+        Connection connection = DataSourceUtils.getConnection(dataSource);
+        Savepoint savepoint;
+        try {
+            savepoint = connection.setSavepoint();
+        } catch (SQLException e) {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+            throw new IllegalStateException("Impossible de créer le savepoint H2", e);
+        }
+
+        try {
+            return jdbcTemplate.update(sql, parameters);
+        } catch (DataAccessException failure) {
+            try {
+                connection.rollback(savepoint);
+            } catch (SQLException rollbackFailure) {
+                failure.addSuppressed(rollbackFailure);
+            }
+            return executeH2Retry(sql, parameters, failure);
+        } finally {
+            try {
+                connection.releaseSavepoint(savepoint);
+            } catch (SQLException e) {
+                throw new IllegalStateException("Impossible de libérer le savepoint H2", e);
+            } finally {
+                DataSourceUtils.releaseConnection(connection, dataSource);
+            }
+        }
+    }
+
+    private int executeH2Retry(String sql, MapSqlParameterSource parameters,
+                               DataAccessException initialFailure) {
         DataAccessException lastFailure = null;
         for (int attempt = 0; attempt < 5; attempt++) {
             try {
@@ -119,8 +155,9 @@ public class EventMessageReadRepositoryImpl implements EventMessageReadRepositor
             }
         }
         if (lastFailure != null) {
+            lastFailure.addSuppressed(initialFailure);
             throw lastFailure;
         }
-        throw new IllegalStateException("Échec inattendu de la mise à jour H2");
+        throw initialFailure;
     }
 }
