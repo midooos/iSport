@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.isport.dto.CreateEventRequest;
+import com.isport.dto.EventDetailResponse;
 import com.isport.dto.EventResponse;
 import com.isport.dto.ParticipantResponse;
 import com.isport.service.EventService;
@@ -49,8 +50,8 @@ public class EventController {
     }
 
     @GetMapping("/{id}")
-    public EventResponse detail(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
-        return eventService.findById(id, userId);
+    public EventDetailResponse detail(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
+        return eventService.findDetail(id, userId);
     }
 
     @GetMapping("/{id}/participants")

@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -17,6 +18,10 @@ import com.isport.dto.PublicEventResponse;
 import com.isport.entity.Event;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
+
+    @EntityGraph(attributePaths = {"organizer", "participants"})
+    @Query("select e from Event e where e.id = :id")
+    Optional<Event> findDetailById(@Param("id") Long id);
 
     boolean existsByIdAndParticipants_Id(Long id, Long userId);
 

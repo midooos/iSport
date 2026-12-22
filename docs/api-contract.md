@@ -206,7 +206,9 @@ Les paramètres facultatifs peuvent être combinés :
 
 ### GET /api/events/{id} (connecté) — KAN-78
 
-Renvoie l'objet événement complet pour la page détail.
+Le détail inclut les champs de l'événement et la liste `participants` triée par login. Chaque participant est décrit par son `id` et son `login`.
+Les coordonnées `latitude` et `longitude` valent `null` si elles sont inconnues ou si le lieu a changé.
+La carte peut utiliser le nom du lieu. Pour envoyer les lieux à Nominatim (OpenStreetMap) lors de la création, activer explicitement `GEOCODING_ENABLED=true`. Une indisponibilité du service n'empêche pas la création.
 
 - `200` : l'objet événement
 - `401` : pas connecté

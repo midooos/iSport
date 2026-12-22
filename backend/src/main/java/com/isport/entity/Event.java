@@ -57,6 +57,11 @@ public class Event {
     @Column(nullable = false, length = 200)
     private String place;
 
+    // Position du lieu, pour la carte (US-07). Null si le lieu n'a pas pu être géolocalisé.
+    private Double latitude;
+
+    private Double longitude;
+
     @Column(name = "max_participants", nullable = false)
     private int maxParticipants;
 
@@ -122,7 +127,19 @@ public class Event {
     public void setStartsAt(LocalDateTime startsAt) { this.startsAt = startsAt; }
 
     public String getPlace() { return place; }
-    public void setPlace(String place) { this.place = place; }
+    public void setPlace(String place) {
+        if (!java.util.Objects.equals(this.place, place)) {
+            setCoordinates(null, null);
+        }
+        this.place = place;
+    }
+
+    public Double getLatitude() { return latitude; }
+    public Double getLongitude() { return longitude; }
+    public void setCoordinates(Double latitude, Double longitude) {
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
 
     public int getMaxParticipants() { return maxParticipants; }
     public void setMaxParticipants(int maxParticipants) { this.maxParticipants = maxParticipants; }
