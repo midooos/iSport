@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:isport_mobile/api/api_client.dart';
@@ -8,7 +9,7 @@ import 'package:isport_mobile/api/token_storage.dart';
 import 'package:isport_mobile/services/activity_service.dart';
 import 'package:isport_mobile/services/auth_service.dart';
 import 'package:isport_mobile/services/event_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:isport_mobile/services/profile_service.dart';
 
 http.Response jsonResponse(Object body, int status) => http.Response.bytes(
   utf8.encode(jsonEncode(body)),
@@ -37,11 +38,29 @@ const messageJson = {
   'author': {'id': 3, 'login': 'sami'},
 };
 
+class FailingSecureStorage extends FlutterSecureStorage {
+  const FailingSecureStorage();
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    throw Exception('write failed');
+  }
+}
+
 void main() {
   late TokenStorage storage;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage();
   });
 
@@ -81,6 +100,38 @@ void main() {
     },
   );
 
+  test(
+    'l\'inscription envoie les champs attendus sans garder de token',
+    () async {
+      final requests = <http.Request>[];
+      final api = clientWith((request) async {
+        requests.add(request);
+        return jsonResponse({
+          'id': 4,
+          'login': 'nouveau',
+          'email': 'nouveau@isport.com',
+        }, 201);
+      });
+
+      final user = await AuthService(api).register(
+        login: ' nouveau ',
+        email: ' nouveau@isport.com ',
+        password: 'motdepasse1',
+        confirmPassword: 'motdepasse1',
+      );
+
+      expect(user.id, 4);
+      expect(user.login, 'nouveau');
+      expect(jsonDecode(requests.single.body), {
+        'login': 'nouveau',
+        'email': 'nouveau@isport.com',
+        'password': 'motdepasse1',
+        'confirmPassword': 'motdepasse1',
+      });
+      expect(await storage.read(), isNull);
+    },
+  );
+
   test('la liste lit l\'objet événement du contrat d\'API', () async {
     final api = clientWith((_) async => jsonResponse([eventJson], 200));
 
@@ -96,6 +147,41 @@ void main() {
     expect(event.isFull, isFalse);
     expect(event.joined, isTrue);
     expect(event.organizerLogin, 'sami');
+  });
+
+  test('le profil est lu puis modifié avec les bons champs', () async {
+    final requests = <http.Request>[];
+    final api = clientWith((request) async {
+      requests.add(request);
+      if (request.method == 'GET') {
+        return jsonResponse({
+          'id': 3,
+          'login': 'sami',
+          'email': 'sami@isport.com',
+        }, 200);
+      }
+      return jsonResponse({
+        'id': 3,
+        'login': 'samir',
+        'email': 'samir@isport.com',
+      }, 200);
+    });
+    final service = ProfileService(api);
+
+    final profile = await service.fetch();
+    final updated = await service.update(
+      login: ' samir ',
+      email: ' samir@isport.com ',
+    );
+
+    expect(profile.login, 'sami');
+    expect(updated.login, 'samir');
+    expect(requests.map((request) => request.method), ['GET', 'PUT']);
+    expect(requests.last.url.path, '/api/users/me');
+    expect(jsonDecode(requests.last.body), {
+      'login': 'samir',
+      'email': 'samir@isport.com',
+    });
   });
 
   test(
@@ -283,6 +369,18 @@ void main() {
     expect(await auth.hasSession(), isTrue);
     await auth.logout();
     expect(await auth.hasSession(), isFalse);
-    expect(await TokenStorage().read(), isNull);
+    expect(
+      await const FlutterSecureStorage().read(key: 'isport_token'),
+      isNull,
+    );
+  });
+
+  test('un échec d\'écriture ne garde pas le token en cache', () async {
+    final failingStorage = TokenStorage(
+      secureStorage: const FailingSecureStorage(),
+    );
+
+    await expectLater(failingStorage.save('jwt-failed'), throwsException);
+    expect(await failingStorage.read(), isNull);
   });
 }

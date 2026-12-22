@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:isport_mobile/api/api_client.dart';
@@ -10,7 +11,7 @@ import 'package:isport_mobile/app.dart';
 import 'package:isport_mobile/services/activity_service.dart';
 import 'package:isport_mobile/services/auth_service.dart';
 import 'package:isport_mobile/services/event_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:isport_mobile/services/profile_service.dart';
 
 http.Response jsonResponse(Object body, int status) => http.Response.bytes(
   utf8.encode(jsonEncode(body)),
@@ -44,6 +45,11 @@ class FakeBackend {
   final requests = <http.Request>[];
   bool tokenExpired = false;
   bool conflict = false;
+  Map<String, Object?> profile = {
+    'id': 1,
+    'login': 'demo',
+    'email': 'demo@isport.com',
+  };
   List<Map<String, Object?>> events = [
     event(1, 'Foot à 5', 'Football', count: 2, joined: true),
     event(2, 'Basket 3x3', 'Basketball', count: 6, max: 6),
@@ -71,6 +77,19 @@ class FakeBackend {
         'user': {'id': 1, 'login': 'demo', 'email': body['email']},
       }, 200);
     }
+    if (request.url.path == '/api/auth/register') {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      if (body['confirmPassword'] != body['password']) {
+        return jsonResponse({
+          'message': 'La confirmation ne correspond pas au mot de passe',
+        }, 400);
+      }
+      return jsonResponse({
+        'id': 2,
+        'login': body['login'],
+        'email': body['email'],
+      }, 201);
+    }
     if (request.url.path == '/api/events/1/messages') {
       if (request.method == 'GET') {
         return jsonResponse(messages, 200);
@@ -86,6 +105,13 @@ class FakeBackend {
     }
     if (request.url.path == '/api/events/history') {
       return jsonResponse([events.first], 200);
+    }
+    if (request.url.path == '/api/users/me') {
+      if (request.method == 'PUT') {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        profile = {'id': 1, 'login': body['login'], 'email': body['email']};
+      }
+      return jsonResponse(profile, 200);
     }
     if (request.url.path == '/api/assistant/analytics') {
       return jsonResponse({
@@ -129,7 +155,7 @@ void main() {
   late FakeBackend backend;
 
   Future<void> startApp(WidgetTester tester, {String? savedToken}) async {
-    SharedPreferences.setMockInitialValues(
+    FlutterSecureStorage.setMockInitialValues(
       savedToken == null ? {} : {'isport_token': savedToken},
     );
     backend = FakeBackend();
@@ -143,6 +169,7 @@ void main() {
         auth: AuthService(api),
         activity: ActivityService(api),
         events: EventService(api),
+        profile: ProfileService(api),
       ),
     );
     await tester.pumpAndSettle();
@@ -178,6 +205,83 @@ void main() {
     expect(find.text('Inscrit'), findsOneWidget);
     expect(find.text('Basket 3x3'), findsOneWidget);
     expect(find.text('Complet'), findsOneWidget);
+  });
+
+  testWidgets('l\'inscription crée un compte puis revient à la connexion', (
+    tester,
+  ) async {
+    await startApp(tester);
+
+    await tester.tap(find.byKey(const Key('login-register')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('register-login')), 'nouveau');
+    await tester.enterText(
+      find.byKey(const Key('register-email')),
+      'nouveau@isport.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-password')),
+      'motdepasse1',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-confirm-password')),
+      'motdepasse1',
+    );
+    await tester.tap(find.byKey(const Key('register-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connexion'), findsOneWidget);
+    expect(
+      find.text('Compte créé. Connecte-toi pour continuer.'),
+      findsOneWidget,
+    );
+    expect(backend.requests.last.url.path, '/api/auth/register');
+  });
+
+  testWidgets('retour depuis l\'inscription ne restaure pas la connexion', (
+    tester,
+  ) async {
+    await startApp(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('login-email')),
+      'prefilled@isport.com',
+    );
+    await tester.tap(find.byKey(const Key('login-register')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('register-back-login')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connexion'), findsOneWidget);
+    expect(
+      Navigator.of(tester.element(find.text('Connexion'))).canPop(),
+      isFalse,
+    );
+  });
+
+  testWidgets('le profil affiche puis modifie les informations', (
+    tester,
+  ) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+
+    await tester.tap(find.byTooltip('Mon profil'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mon profil'), findsOneWidget);
+    expect(find.text('demo'), findsOneWidget);
+    expect(find.text('demo@isport.com'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('profile-login')), 'samir');
+    await tester.enterText(
+      find.byKey(const Key('profile-email')),
+      'samir@isport.com',
+    );
+    await tester.tap(find.byKey(const Key('profile-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Profil modifié avec succès.'), findsOneWidget);
+    expect(backend.requests.last.method, 'PUT');
+    expect(backend.requests.last.url.path, '/api/users/me');
   });
 
   testWidgets(
@@ -321,7 +425,7 @@ void main() {
   });
 
   testWidgets('aucun événement : message vide', (tester) async {
-    SharedPreferences.setMockInitialValues({'isport_token': 'jwt-ok'});
+    FlutterSecureStorage.setMockInitialValues({'isport_token': 'jwt-ok'});
     backend = FakeBackend()..events = [];
     final api = ApiClient(
       baseUrl: 'http://api.test',
@@ -333,6 +437,7 @@ void main() {
         auth: AuthService(api),
         activity: ActivityService(api),
         events: EventService(api),
+        profile: ProfileService(api),
       ),
     );
     await tester.pumpAndSettle();
@@ -348,7 +453,7 @@ void main() {
     expect(find.text('Connexion'), findsOneWidget);
     expect(find.text('Ta session a expiré. Reconnecte-toi.'), findsOneWidget);
     expect(
-      SharedPreferences.getInstance().then((p) => p.getString('isport_token')),
+      const FlutterSecureStorage().read(key: 'isport_token'),
       completion(isNull),
     );
   });
