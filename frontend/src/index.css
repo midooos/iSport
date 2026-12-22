@@ -512,6 +512,11 @@ a {
   color: var(--ink);
 }
 
+.badge--notification {
+  background: var(--court);
+  color: white;
+}
+
 /* Rencontres */
 .event-list {
   list-style: none;
