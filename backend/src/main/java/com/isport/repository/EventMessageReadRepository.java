@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.isport.entity.EventMessageRead;
 
@@ -16,28 +18,52 @@ public interface EventMessageReadRepository extends JpaRepository<EventMessageRe
 
     @Modifying
     @Query(value = """
-        insert into event_message_reads(event_id, user_id, last_read_at, last_read_message_id)
-        values (:eventId, :userId, CAST(:lastReadAt AS timestamp), :lastReadMessageId)
-        on conflict (event_id, user_id) do update
-        set last_read_at = case
-            when excluded.last_read_at > event_message_reads.last_read_at
-              or (excluded.last_read_at = event_message_reads.last_read_at
-                  and (event_message_reads.last_read_message_id is null
-                       or excluded.last_read_message_id > event_message_reads.last_read_message_id))
-            then excluded.last_read_at
-            else event_message_reads.last_read_at
-        end,
-        last_read_message_id = case
-            when excluded.last_read_at > event_message_reads.last_read_at
-              or (excluded.last_read_at = event_message_reads.last_read_at
-                  and (event_message_reads.last_read_message_id is null
-                       or excluded.last_read_message_id > event_message_reads.last_read_message_id))
-            then excluded.last_read_message_id
-            else event_message_reads.last_read_message_id
-        end
+        merge into event_message_reads r
+        using (values (:eventId, :userId, CAST(:lastReadAt AS timestamp), :lastReadMessageId))
+          as incoming(event_id, user_id, last_read_at, last_read_message_id)
+        on r.event_id = incoming.event_id and r.user_id = incoming.user_id
+        when matched and (
+            incoming.last_read_at > r.last_read_at
+            or (incoming.last_read_at = r.last_read_at
+                and (r.last_read_message_id is null
+                     or incoming.last_read_message_id > r.last_read_message_id))
+        ) then update set
+            last_read_at = incoming.last_read_at,
+            last_read_message_id = incoming.last_read_message_id
+        when not matched then insert
+            (event_id, user_id, last_read_at, last_read_message_id)
+        values
+            (incoming.event_id, incoming.user_id,
+             incoming.last_read_at, incoming.last_read_message_id)
         """, nativeQuery = true)
     int markRead(@Param("eventId") Long eventId,
                  @Param("userId") Long userId,
                  @Param("lastReadAt") LocalDateTime lastReadAt,
                  @Param("lastReadMessageId") Long lastReadMessageId);
+
+    @Modifying
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Query(value = """
+        merge into event_message_reads r
+        using (values (:eventId, :userId, CAST(:lastReadAt AS timestamp), :lastReadMessageId))
+          as incoming(event_id, user_id, last_read_at, last_read_message_id)
+        on r.event_id = incoming.event_id and r.user_id = incoming.user_id
+        when matched and (
+            incoming.last_read_at > r.last_read_at
+            or (incoming.last_read_at = r.last_read_at
+                and (r.last_read_message_id is null
+                     or incoming.last_read_message_id > r.last_read_message_id))
+        ) then update set
+            last_read_at = incoming.last_read_at,
+            last_read_message_id = incoming.last_read_message_id
+        when not matched then insert
+            (event_id, user_id, last_read_at, last_read_message_id)
+        values
+            (incoming.event_id, incoming.user_id,
+             incoming.last_read_at, incoming.last_read_message_id)
+        """, nativeQuery = true)
+    int markReadRetry(@Param("eventId") Long eventId,
+                      @Param("userId") Long userId,
+                      @Param("lastReadAt") LocalDateTime lastReadAt,
+                      @Param("lastReadMessageId") Long lastReadMessageId);
 }
