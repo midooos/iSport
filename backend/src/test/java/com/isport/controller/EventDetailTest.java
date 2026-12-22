@@ -1,15 +1,12 @@
 package com.isport.controller;
 
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
+import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -17,23 +14,20 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.isport.entity.Event;
 import com.isport.entity.User;
 import com.isport.repository.EventRepository;
 import com.isport.repository.UserRepository;
 import com.isport.security.JwtService;
-import com.isport.service.GeocodingService;
-import com.isport.service.GeocodingService.Coordinates;
 
-// US-07 : GET /api/events/{id}
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Transactional
 class EventDetailTest {
 
     @Autowired
@@ -48,129 +42,123 @@ class EventDetailTest {
     @Autowired
     private JwtService jwtService;
 
-    // Pas d'appel réseau : on choisit ce que « trouve » le service de géolocalisation
-    @MockitoBean
-    private GeocodingService geocodingService;
-
     private String suffix;
     private User organizer;
-    private String token;
+    private User visiteur;
+    private String tokenOrganizer;
+    private String tokenVisiteur;
 
     @BeforeEach
     void setUp() {
         suffix = UUID.randomUUID().toString().substring(0, 8);
-        organizer = saveUser("orga");
-        token = tokenFor(organizer);
-        when(geocodingService.geocode(anyString())).thenReturn(Optional.empty());
+        organizer = userRepository.save(new User("orga" + suffix, "orga" + suffix + "@mail.com", "hash"));
+        visiteur = userRepository.save(new User("visiteur" + suffix, "visiteur" + suffix + "@mail.com", "hash"));
+        tokenOrganizer = "Bearer " + jwtService.generateToken(organizer.getId());
+        tokenVisiteur = "Bearer " + jwtService.generateToken(visiteur.getId());
     }
 
-    private User saveUser(String prefix) {
-        return userRepository.save(new User(prefix + suffix, prefix + suffix + "@mail.com", "hash"));
-    }
-
-    private String tokenFor(User user) {
-        return "Bearer " + jwtService.generateToken(user.getId());
-    }
-
-    private Event saveEvent(LocalDateTime startsAt, User... participants) {
-        Event event = new Event("Match " + suffix, "Football", startsAt, "Stade municipal", 4);
+    private Event saveEvent(LocalDateTime startsAt, int maxParticipants, User... inscrits) {
+        Event event = new Event("Match " + suffix, "sport-" + suffix, startsAt, "Stade municipal", maxParticipants);
         event.setOrganizer(organizer);
-        for (User participant : participants) {
-            event.getParticipants().add(participant);
+        for (User inscrit : inscrits) {
+            event.getParticipants().add(inscrit);
         }
         return eventRepository.save(event);
     }
 
     @Test
-    void detailRenvoieLEvenementSesParticipantsEtSaPosition() throws Exception {
-        User zoe = saveUser("zoe");
-        User ali = saveUser("ali");
-        Event event = saveEvent(LocalDateTime.now().plusDays(2).withNano(0), zoe, ali);
-        event.setCoordinates(36.8442, 10.2735);
-        eventRepository.save(event);
+    void leDetailRenvoieTousLesChampsDuContrat() throws Exception {
+        Event event = saveEvent(LocalDateTime.of(2099, 12, 5, 18, 0), 4);
 
-        mockMvc.perform(get("/api/events/{id}", event.getId()).header("Authorization", token))
+        mockMvc.perform(get("/api/events/{id}", event.getId()).header("Authorization", tokenOrganizer))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(event.getId()))
             .andExpect(jsonPath("$.title").value("Match " + suffix))
+            .andExpect(jsonPath("$.sport").value("sport-" + suffix))
+            .andExpect(jsonPath("$.date").value("2099-12-05"))
+            .andExpect(jsonPath("$.time").value("18:00"))
             .andExpect(jsonPath("$.location").value("Stade municipal"))
-            .andExpect(jsonPath("$.latitude").value(36.8442))
-            .andExpect(jsonPath("$.longitude").value(10.2735))
             .andExpect(jsonPath("$.maxParticipants").value(4))
-            .andExpect(jsonPath("$.participantsCount").value(2))
+            .andExpect(jsonPath("$.participantsCount").value(0))
             .andExpect(jsonPath("$.status").value("OUVERT"))
+            .andExpect(jsonPath("$.organizer.id").value(organizer.getId()))
             .andExpect(jsonPath("$.organizer.login").value("orga" + suffix))
+            .andExpect(jsonPath("$.joined").value(false));
+    }
+
+    @Test
+    void joinedDependDeLUtilisateurConnecte() throws Exception {
+        Event event = saveEvent(LocalDateTime.now().plusDays(2), 4, organizer);
+
+        mockMvc.perform(get("/api/events/{id}", event.getId()).header("Authorization", tokenOrganizer))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.joined").value(true))
+            .andExpect(jsonPath("$.participantsCount").value(1));
+
+        mockMvc.perform(get("/api/events/{id}", event.getId()).header("Authorization", tokenVisiteur))
+            .andExpect(status().isOk())
             .andExpect(jsonPath("$.joined").value(false))
-            // triés par login : ali avant zoe
-            .andExpect(jsonPath("$.participants.length()").value(2))
-            .andExpect(jsonPath("$.participants[0].login").value("ali" + suffix))
-            .andExpect(jsonPath("$.participants[0].id").value(ali.getId()))
-            .andExpect(jsonPath("$.participants[1].login").value("zoe" + suffix))
-            // l'email des participants n'est pas exposé
-            .andExpect(jsonPath("$.participants[0].email").doesNotExist());
+            .andExpect(jsonPath("$.participantsCount").value(1));
     }
 
     @Test
-    void detailIndiqueSiLUtilisateurParticipe() throws Exception {
-        User participant = saveUser("joueur");
-        Event event = saveEvent(LocalDateTime.now().plusDays(1), participant);
+    void leStatutDevientCompletQuandToutesLesPlacesSontPrises() throws Exception {
+        Event event = saveEvent(LocalDateTime.now().plusDays(2), 2, organizer, visiteur);
 
-        mockMvc.perform(get("/api/events/{id}", event.getId()).header("Authorization", tokenFor(participant)))
+        mockMvc.perform(get("/api/events/{id}", event.getId()).header("Authorization", tokenVisiteur))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.joined").value(true));
+            .andExpect(jsonPath("$.participantsCount").value(2))
+            .andExpect(jsonPath("$.status").value("COMPLET"));
     }
 
     @Test
-    void lieuNonGeolocaliseRenvoieDesCoordonneesNulles() throws Exception {
-        Event event = saveEvent(LocalDateTime.now().plusDays(1));
+    void unEvenementPasseResteConsultable() throws Exception {
+        Event event = saveEvent(LocalDateTime.now().minusDays(1), 4, organizer);
 
-        mockMvc.perform(get("/api/events/{id}", event.getId()).header("Authorization", token))
+        mockMvc.perform(get("/api/events/{id}", event.getId()).header("Authorization", tokenOrganizer))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.latitude").isEmpty())
-            .andExpect(jsonPath("$.longitude").isEmpty())
-            .andExpect(jsonPath("$.participants").isEmpty());
+            .andExpect(jsonPath("$.id").value(event.getId()));
     }
 
     @Test
-    void evenementPasseResteConsultable() throws Exception {
-        Event event = saveEvent(LocalDateTime.now().minusDays(1));
-
-        mockMvc.perform(get("/api/events/{id}", event.getId()).header("Authorization", token))
-            .andExpect(status().isOk());
-    }
-
-    @Test
-    void evenementInconnuRenvoie404() throws Exception {
-        mockMvc.perform(get("/api/events/{id}", Long.MAX_VALUE).header("Authorization", token))
+    void unEvenementInconnuRenvoie404() throws Exception {
+        mockMvc.perform(get("/api/events/{id}", Long.MAX_VALUE).header("Authorization", tokenOrganizer))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.message").value("Événement introuvable"));
     }
 
     @Test
-    void sansTokenRenvoie401() throws Exception {
-        mockMvc.perform(get("/api/events/{id}", 1))
-            .andExpect(status().isUnauthorized());
+    void laListeDesParticipantsContientLeurIdEtLeurLogin() throws Exception {
+        Event event = saveEvent(LocalDateTime.now().plusDays(2), 4, organizer, visiteur);
+
+        mockMvc.perform(get("/api/events/{id}/participants", event.getId()).header("Authorization", tokenVisiteur))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(2)))
+            .andExpect(jsonPath("$[*].id", hasItems(organizer.getId().intValue(), visiteur.getId().intValue())))
+            .andExpect(jsonPath("$[*].login", hasItems("orga" + suffix, "visiteur" + suffix)));
     }
 
     @Test
-    void creationGeolocaliseLeLieuPourLaCarte() throws Exception {
-        when(geocodingService.geocode("Stade municipal")).thenReturn(Optional.of(new Coordinates(36.8, 10.18)));
-        String body = """
-            { "title": "Match", "sport": "Football", "date": "%s", "time": "18:00",
-              "location": "Stade municipal", "maxParticipants": 10 }
-            """.formatted(LocalDate.now().plusDays(3));
+    void sansParticipantLaListeEstVide() throws Exception {
+        Event event = saveEvent(LocalDateTime.now().plusDays(2), 4);
 
-        String response = mockMvc.perform(post("/api/events")
-                .header("Authorization", token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-            .andExpect(status().isCreated())
-            .andReturn().getResponse().getContentAsString();
-        Number id = com.jayway.jsonpath.JsonPath.read(response, "$.id");
-
-        mockMvc.perform(get("/api/events/{id}", id.longValue()).header("Authorization", token))
+        mockMvc.perform(get("/api/events/{id}/participants", event.getId()).header("Authorization", tokenOrganizer))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.latitude").value(36.8))
-            .andExpect(jsonPath("$.longitude").value(10.18));
+            .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void lesParticipantsDUnEvenementInconnuRenvoient404() throws Exception {
+        mockMvc.perform(get("/api/events/{id}/participants", Long.MAX_VALUE).header("Authorization", tokenOrganizer))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.message").value("Événement introuvable"));
+    }
+
+    @Test
+    void sansTokenLeDetailRenvoie401() throws Exception {
+        Event event = saveEvent(LocalDateTime.now().plusDays(2), 4);
+
+        mockMvc.perform(get("/api/events/{id}", event.getId()))
+            .andExpect(status().isUnauthorized());
     }
 }

@@ -16,9 +16,7 @@ import com.isport.repository.EventMessageRepository;
 import com.isport.repository.EventRepository;
 import com.isport.repository.UserRepository;
 
-// US-07 : messages d'un événement.
-// Tout utilisateur connecté peut lire et écrire, même sans être inscrit :
-// la story sert à « décider d'y participer », donc on doit pouvoir poser une question avant.
+// US-12 : les droits sont réévalués à chaque lecture et à chaque envoi.
 @Service
 public class EventMessageService {
 
@@ -34,10 +32,10 @@ public class EventMessageService {
     }
 
     @Transactional(readOnly = true)
-    public List<MessageResponse> findByEvent(Long eventId) {
-        if (!eventRepository.existsById(eventId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable");
-        }
+    public List<MessageResponse> findByEvent(Long eventId, Long currentUserId) {
+        Event event = eventRepository.findById(eventId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        requireAccess(event, currentUserId);
         return messageRepository.findByEventIdOrderByCreatedAtAscIdAsc(eventId).stream()
             .map(MessageResponse::from)
             .toList();
@@ -45,12 +43,23 @@ public class EventMessageService {
 
     @Transactional
     public MessageResponse post(Long eventId, CreateMessageRequest request, Long currentUserId) {
-        Event event = eventRepository.findById(eventId)
+        // Sérialise l'envoi avec un départ ou une annulation simultanés.
+        Event event = eventRepository.findByIdForUpdate(eventId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        requireAccess(event, currentUserId);
         User author = userRepository.findById(currentUserId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
 
         EventMessage message = messageRepository.save(new EventMessage(event, author, request.content().trim()));
         return MessageResponse.from(message);
+    }
+
+    private void requireAccess(Event event, Long userId) {
+        if (event.getOrganizer() != null && userId.equals(event.getOrganizer().getId())) {
+            return;
+        }
+        if (!eventRepository.existsByIdAndParticipants_Id(event.getId(), userId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Le chat est réservé aux participants et à l'organisateur");
+        }
     }
 }

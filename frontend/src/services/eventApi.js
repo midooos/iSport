@@ -68,7 +68,9 @@ function toEvent(event) {
         startsAt: event.date + "T" + event.time,
         joined: event.participantsCount ?? 0,
         max: event.maxParticipants,
-        joinedByMe: event.joined ?? false
+        joinedByMe: event.joined ?? false,
+        organizerId: event.organizer?.id ?? null,
+        organizerLogin: event.organizer?.login ?? ""
     };
 }
 
@@ -126,19 +128,31 @@ export async function fetchUpcomingEvents(sport) {
     return data.map(toEvent);
 }
 
+export async function fetchEvent(id) {
+    const response = await requestApi("/api/events/" + id, {
+        headers: authHeaders()
+    });
+    const data = await readJsonResponse(response, "Impossible de charger l'événement.");
+    return toEvent(data);
+}
+
+export async function fetchEventParticipants(id) {
+    const response = await requestApi("/api/events/" + id + "/participants", {
+        headers: authHeaders()
+    });
+    const data = await readJsonResponse(response, "Impossible de charger les participants.");
+    if (!Array.isArray(data)) {
+        throw new Error("La liste des participants reçue est invalide.");
+    }
+    return data;
+}
+
 // ======================================
 // 6. CREER UN EVENEMENT
 // ======================================
 
 export async function createEvent(values) {
-    const payload = {
-        title: values.title.trim(),
-        sport: values.sport,
-        date: values.date,
-        time: values.time,
-        location: values.place.trim(),
-        maxParticipants: Number(values.maxParticipants)
-    };
+    const payload = eventPayload(values);
 
     if (USE_MOCK === true) {
         await wait(400);
@@ -147,8 +161,8 @@ export async function createEvent(values) {
             id: Date.now(),
             title: payload.title,
             sport: payload.sport,
-            place: payload.place,
-            startsAt: payload.startsAt,
+            place: payload.location,
+            startsAt: payload.date + "T" + payload.time,
             joined: 0,
             max: payload.maxParticipants,
             joinedByMe: false
@@ -170,8 +184,52 @@ export async function createEvent(values) {
     return toEvent(data);
 }
 
+function eventPayload(values) {
+    return {
+        title: values.title.trim(),
+        sport: values.sport,
+        date: values.date,
+        time: values.time,
+        location: values.place.trim(),
+        maxParticipants: Number(values.maxParticipants)
+    };
+}
+
 // ======================================
-// 7. REJOINDRE UN EVENEMENT
+// 7. MODIFIER UN EVENEMENT
+// ======================================
+
+export async function updateEvent(id, values) {
+    const response = await requestApi("/api/events/" + id, {
+        method: "PUT",
+        headers: authHeaders(),
+        body: JSON.stringify(eventPayload(values))
+    });
+
+    const data = await readJsonResponse(response, "Impossible de modifier l'événement.");
+
+    return toEvent(data);
+}
+
+// ======================================
+// 8. ANNULER UN EVENEMENT
+// ======================================
+
+export async function cancelEvent(id) {
+    const response = await requestApi("/api/events/" + id, {
+        method: "DELETE",
+        headers: authHeaders()
+    });
+
+    if (response.status === 204) {
+        return;
+    }
+
+    await readJsonResponse(response, "Impossible d'annuler l'événement.");
+}
+
+// ======================================
+// 9. REJOINDRE UN EVENEMENT
 // ======================================
 
 export async function joinEvent(id) {
@@ -215,7 +273,7 @@ export async function joinEvent(id) {
 }
 
 // ======================================
-// 8. QUITTER UN EVENEMENT
+// 10. QUITTER UN EVENEMENT
 // ======================================
 
 export async function leaveEvent(id) {
@@ -252,4 +310,32 @@ export async function leaveEvent(id) {
     const data = await readJsonResponse(response, "Impossible de quitter l'événement.");
 
     return toEvent(data);
+}
+
+// ======================================
+// 9. CHAT D'UN EVENEMENT
+// ======================================
+
+export async function fetchEventMessages(id) {
+    const response = await requestApi("/api/events/" + id + "/messages", {
+        headers: authHeaders()
+    });
+
+    const data = await readJsonResponse(response, "Impossible de charger les messages.");
+
+    if (!Array.isArray(data)) {
+        throw new Error("La liste des messages reçue est invalide.");
+    }
+
+    return data;
+}
+
+export async function postEventMessage(id, content) {
+    const response = await requestApi("/api/events/" + id + "/messages", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ content })
+    });
+
+    return readJsonResponse(response, "Impossible d'envoyer le message.");
 }

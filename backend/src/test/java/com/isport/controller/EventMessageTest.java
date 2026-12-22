@@ -1,5 +1,6 @@
 package com.isport.controller;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -24,7 +25,7 @@ import com.isport.repository.EventRepository;
 import com.isport.repository.UserRepository;
 import com.isport.security.JwtService;
 
-// US-07 : GET et POST /api/events/{id}/messages
+// US-12 : GET et POST /api/events/{id}/messages
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -87,8 +88,9 @@ class EventMessageTest {
 
     @Test
     void lesMessagesSontRenvoyesDansLOrdre() throws Exception {
-        // Un non-inscrit peut aussi écrire, pour poser une question avant de rejoindre
         User curieux = saveUser("curieux");
+        mockMvc.perform(post("/api/events/{id}/join", event.getId()).header("Authorization", tokenFor(curieux)))
+            .andExpect(status().isOk());
 
         postMessage(event.getId(), token, "Premier").andExpect(status().isCreated());
         postMessage(event.getId(), tokenFor(curieux), "Il reste des chasubles ?").andExpect(status().isCreated());
@@ -99,6 +101,35 @@ class EventMessageTest {
             .andExpect(jsonPath("$[0].content").value("Premier"))
             .andExpect(jsonPath("$[1].content").value("Il reste des chasubles ?"))
             .andExpect(jsonPath("$[1].author.login").value("curieux" + suffix));
+    }
+
+    @Test
+    void unJoueurNePeutLireEtEcrireQuePendantSonInscription() throws Exception {
+        String joueur = tokenFor(saveUser("joueur"));
+        String url = "/api/events/" + event.getId();
+        postMessage(event.getId(), token, "Rendez-vous à 18h").andExpect(status().isCreated());
+        mockMvc.perform(get(url + "/messages").header("Authorization", joueur))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.message").isString());
+        postMessage(event.getId(), joueur, "Bonjour").andExpect(status().isForbidden());
+        mockMvc.perform(post(url + "/join").header("Authorization", joueur)).andExpect(status().isOk());
+        mockMvc.perform(get(url + "/messages").header("Authorization", joueur))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].content").value("Rendez-vous à 18h"));
+        postMessage(event.getId(), joueur, "Je viens").andExpect(status().isCreated());
+        mockMvc.perform(post(url + "/leave").header("Authorization", joueur)).andExpect(status().isOk());
+        mockMvc.perform(get(url + "/messages").header("Authorization", joueur)).andExpect(status().isForbidden());
+        postMessage(event.getId(), joueur, "Après mon départ").andExpect(status().isForbidden());
+        mockMvc.perform(get(url + "/messages").header("Authorization", token))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void annulerFermeLeChatMemePourLOrganisateur() throws Exception {
+        postMessage(event.getId(), token, "Match prévu demain").andExpect(status().isCreated());
+        mockMvc.perform(delete("/api/events/{id}", event.getId()).header("Authorization", token))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/events/{id}/messages", event.getId()).header("Authorization", token))
+            .andExpect(status().isNotFound());
+        postMessage(event.getId(), token, "Après annulation").andExpect(status().isNotFound());
     }
 
     @Test

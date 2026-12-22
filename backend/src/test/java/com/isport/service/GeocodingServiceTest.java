@@ -36,7 +36,7 @@ class GeocodingServiceTest {
     @Test
     void lieuTrouveRenvoieSesCoordonnees() {
         server.expect(requestTo(startsWith("http://geo.test/search")))
-            .andExpect(queryParam("q", "Stade%20municipal,%20Tunis"))
+            .andExpect(queryParam("q", "Stade%20municipal%2C%20Tunis"))
             .andExpect(queryParam("format", "jsonv2"))
             .andExpect(header("User-Agent", startsWith("iSport")))
             .andRespond(withSuccess("""

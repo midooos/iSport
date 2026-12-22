@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The INTERNET permission is required for development. Specifically,
+         the Flutter tool needs it to communicate with the running application
+         to allow setting breakpoints, to provide hot reload, etc.
+    -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- iSport : en développement, l'API Spring Boot tourne en HTTP sur l'ordinateur (http://10.0.2.2:8080).
+         Android bloque le HTTP non chiffré par défaut : on l'autorise seulement dans la version debug. -->
+    <application android:usesCleartextTraffic="true"/>
+</manifest>

@@ -19,12 +19,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 // US-07 : transforme le lieu saisi (« Stade municipal, Tunis ») en coordonnées pour la carte.
 // Service externe : Nominatim (OpenStreetMap), gratuit et sans clé d'API.
 //
-// Le service externe est le risque de la story, donc :
-// - on géolocalise une seule fois, à la création de l'événement, et on garde le résultat en base
-//   (la politique d'usage de Nominatim demande de ne pas répéter les mêmes requêtes) ;
-// - délai court (3 s) ; en cas d'erreur, de lieu inconnu ou de service coupé, on renvoie « vide »
-//   et l'événement est créé quand même, sans carte ;
-// - désactivable avec app.geocoding.enabled=false (c'est le cas dans les tests).
+// Le géocodage est facultatif. La carte peut toujours utiliser le nom du lieu.
 @Service
 public class GeocodingService {
 
@@ -43,7 +38,7 @@ public class GeocodingService {
 
     @Autowired
     public GeocodingService(RestClient.Builder builder,
-                            @Value("${app.geocoding.enabled:true}") boolean enabled,
+                            @Value("${app.geocoding.enabled:false}") boolean enabled,
                             @Value("${app.geocoding.url:https://nominatim.openstreetmap.org}") String baseUrl) {
         this(configure(builder.requestFactory(requestFactoryWithTimeout()), baseUrl).build(), enabled);
     }
@@ -76,10 +71,10 @@ public class GeocodingService {
         try {
             List<NominatimPlace> results = restClient.get()
                 .uri(uri -> uri.path("/search")
-                    .queryParam("q", place.trim())
+                    .queryParam("q", "{place}")
                     .queryParam("format", "jsonv2")
                     .queryParam("limit", 1)
-                    .build())
+                    .build(place.trim()))
                 .header("Accept-Language", "fr")
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<NominatimPlace>>() { });
@@ -91,10 +86,14 @@ public class GeocodingService {
             if (first == null || first.lat() == null || first.lon() == null) {
                 return Optional.empty();
             }
-            return Optional.of(new Coordinates(Double.parseDouble(first.lat()), Double.parseDouble(first.lon())));
-        } catch (RestClientException | NumberFormatException e) {
-            // Pas de carte pour cet événement, mais la création ne doit pas échouer pour ça
-            log.warn("Géolocalisation impossible pour « {} » : {}", place, e.getMessage());
+            double lat = Double.parseDouble(first.lat());
+            double lon = Double.parseDouble(first.lon());
+            if (!Double.isFinite(lat) || !Double.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+                return Optional.empty();
+            }
+            return Optional.of(new Coordinates(lat, lon));
+        } catch (RestClientException | IllegalArgumentException e) {
+            log.warn("Géocodage indisponible, création sans coordonnées ({})", e.getClass().getSimpleName());
             return Optional.empty();
         }
     }
