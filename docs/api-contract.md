@@ -75,6 +75,20 @@ Exemple de réponse `200`
 et `created` les événements organisés. Organiser ne vaut pas inscription. Les répartitions portent
 sur les inscriptions, par sport en minuscules et par mois de la rencontre. Les mois vides sont omis.
 
+### GET /api/users/me/stats (connecté) — US-21
+
+La route utilise uniquement le compte identifié par le JWT. Elle renvoie `401` si la session
+est invalide ou si le compte a été supprimé. Exemple de réponse `200` pour un nouveau compte
+
+```json
+{"created":0,"joined":0}
+```
+
+`created` compte les événements organisés et `joined` les inscriptions conservées, toutes dates
+confondues. Un organisateur inscrit à sa propre rencontre compte une fois dans chaque total.
+Une annulation retire la rencontre des deux totaux. Quitter une rencontre réduit seulement
+`joined`. Une inscription ne prouve pas la présence.
+
 ### GET /api/users/me/events (connecté) : US-20
 
 Historique de l'utilisateur connecté. On y trouve les événements qu'il organise et ceux auxquels il est inscrit, séparés en deux listes d'objets événement :
