@@ -75,6 +75,39 @@ Exemple de réponse `200`
 et `created` les événements organisés. Organiser ne vaut pas inscription. Les répartitions portent
 sur les inscriptions, par sport en minuscules et par mois de la rencontre. Les mois vides sont omis.
 
+### GET /api/users/me/stats (connecté) — US-21
+
+La route utilise uniquement le compte identifié par le JWT. Elle renvoie `401` si la session
+est invalide ou si le compte a été supprimé. Exemple de réponse `200` pour un nouveau compte
+
+```json
+{"created":0,"joined":0}
+```
+
+`created` compte les événements organisés et `joined` les inscriptions conservées, toutes dates
+confondues. Un organisateur inscrit à sa propre rencontre compte une fois dans chaque total.
+Une annulation retire la rencontre des deux totaux. Quitter une rencontre réduit seulement
+`joined`. Une inscription ne prouve pas la présence.
+
+### GET /api/users/me/events (connecté) : US-20
+
+Historique de l'utilisateur connecté. On y trouve les événements qu'il organise et ceux auxquels il est inscrit, séparés en deux listes d'objets événement :
+
+- `upcoming` : les événements à venir, du plus proche au plus lointain ;
+- `past` : les événements passés, du plus récent au plus ancien.
+
+```json
+{
+  "upcoming": [ { "id": 12, "title": "Match de foot du samedi", "joined": true, "organizer": { "id": 5, "login": "sami" }, "...": "..." } ],
+  "past": [ { "id": 4, "title": "Footing du dimanche", "joined": false, "organizer": { "id": 3, "login": "mohamed" }, "...": "..." } ]
+}
+```
+
+Pour savoir le rôle de l'utilisateur dans un événement : `organizer.id` égal à son id veut dire qu'il l'organise, `joined` à `true` veut dire qu'il y est inscrit. Les deux peuvent être vrais en même temps. Un événement n'apparaît qu'une fois, même si les deux sont vrais. Les listes sont vides si l'utilisateur n'a aucun événement.
+
+- `200` : `{ "upcoming": [...], "past": [...] }`
+- `401` : pas connecté
+
 ### GET /api/events/history
 
 Réponse `200` avec la liste des événements passés auxquels l'utilisateur connecté a participé,
@@ -187,7 +220,9 @@ Les paramètres facultatifs peuvent être combinés :
 
 ### GET /api/events/{id} (connecté) — KAN-78
 
-Renvoie l'objet événement complet pour la page détail.
+Le détail inclut les champs de l'événement et la liste `participants` triée par login. Chaque participant est décrit par son `id` et son `login`.
+Les coordonnées `latitude` et `longitude` valent `null` si elles sont inconnues ou si le lieu a changé.
+La carte peut utiliser le nom du lieu. Pour envoyer les lieux à Nominatim (OpenStreetMap) lors de la création, activer explicitement `GEOCODING_ENABLED=true`. Une indisponibilité du service n'empêche pas la création.
 
 - `200` : l'objet événement
 - `401` : pas connecté
@@ -246,7 +281,6 @@ et renvoie `201` avec le message créé. Le texte ne peut pas être vide ni dép
 - `401` sans session valide
 - `403` pour un utilisateur extérieur à la rencontre
 - `404` si l’événement est absent ou annulé
-
 ### Notifications de nouveaux messages — KAN-114
 
 **GET /api/events/messages/unread** renvoie les compteurs de messages non lus
@@ -259,4 +293,3 @@ Chaque ligne contient `eventId` et `unreadCount`.
 
 Les messages envoyés par l'utilisateur connecté ne sont pas comptés. Ouvrir
 **GET /api/events/{id}/messages** marque les messages de cet événement comme lus.
-

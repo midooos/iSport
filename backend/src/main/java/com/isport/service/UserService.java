@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.isport.dto.UserResponse;
+import com.isport.dto.UserStatsResponse;
 import com.isport.exception.ApiException;
 import com.isport.repository.UserRepository;
 
@@ -60,6 +61,12 @@ public class UserService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Le mot de passe actuel est incorrect");
         }
         user.changePasswordHash(passwordEncoder.encode(request.newPassword()));
+    }
+
+    @Transactional(readOnly = true)
+    public UserStatsResponse getCurrentUserStats(Long userId) {
+        return userRepository.findStatsById(userId)
+            .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
     }
 
     // US-18 : profil de l'utilisateur connecté

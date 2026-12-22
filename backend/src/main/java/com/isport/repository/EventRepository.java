@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -17,6 +18,10 @@ import com.isport.dto.PublicEventResponse;
 import com.isport.entity.Event;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
+
+    @EntityGraph(attributePaths = {"organizer", "participants"})
+    @Query("select e from Event e where e.id = :id")
+    Optional<Event> findDetailById(@Param("id") Long id);
 
     boolean existsByIdAndParticipants_Id(Long id, Long userId);
 
@@ -110,7 +115,6 @@ public interface EventRepository extends JpaRepository<Event, Long> {
         @Param("sportKey") String sportKey,
         @Param("location") String location,
         @Param("userId") Long userId);
-
     // Historique personnel : seules les inscriptions conservées sont renvoyées.
     @Query(UPCOMING_SUMMARY + """
         where exists (
@@ -121,6 +125,19 @@ public interface EventRepository extends JpaRepository<Event, Long> {
         """)
     List<EventSummary> findHistory(@Param("now") LocalDateTime now,
                                    @Param("userId") Long userId);
+
+    // US-20 : historique de l'utilisateur, passés et à venir, du plus ancien au plus récent.
+    // Ce sont les événements qu'il organise ou auxquels il est inscrit
+    // (index idx_events_organizer_id et idx_event_participants_user_id), en une seule requête SQL.
+    @Query(UPCOMING_SUMMARY + """
+         where o.id = :userId
+            or exists (
+                select 1 from Event e3 join e3.participants p3
+                where e3.id = e.id and p3.id = :userId
+            )
+         order by e.startsAt asc, e.id asc
+        """)
+    List<EventSummary> findByOrganizerOrParticipant(@Param("userId") Long userId);
 
     // Remplit sport_key pour les événements créés avant l'ajout de cette colonne
     @Modifying
