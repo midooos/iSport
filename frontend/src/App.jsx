@@ -9,6 +9,7 @@ import EditEvent from "./pages/EditEvent.jsx";
 import EventDetail from "./pages/EventDetail.jsx";
 import Login from "./pages/Login.jsx";
 import Profile from "./pages/Profile.jsx";
+import EventHistory from "./pages/EventHistory.jsx";
 import Assistant from "./pages/Assistant.jsx";
 import Register from "./pages/Register.jsx";
 
@@ -68,6 +69,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Profile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="profile/history"
+            element={
+              <ProtectedRoute>
+                <EventHistory />
               </ProtectedRoute>
             }
           />
