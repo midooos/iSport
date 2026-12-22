@@ -12,7 +12,6 @@ import com.isport.dto.MessageResponse;
 import com.isport.dto.UnreadMessageCount;
 import com.isport.entity.Event;
 import com.isport.entity.EventMessage;
-import com.isport.entity.EventMessageRead;
 import com.isport.entity.User;
 import com.isport.exception.ApiException;
 import com.isport.repository.EventMessageReadRepository;
@@ -44,12 +43,14 @@ public class EventMessageService {
         Event event = eventRepository.findById(eventId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
         requireAccess(event, currentUserId);
-        List<MessageResponse> messages = messageRepository
-            .findByEventIdOrderByCreatedAtAscIdAsc(eventId).stream()
+        List<EventMessage> messages = messageRepository
+            .findByEventIdOrderByCreatedAtAscIdAsc(eventId);
+        if (!messages.isEmpty()) {
+            markRead(event, currentUserId, messages.get(messages.size() - 1).getCreatedAt());
+        }
+        return messages.stream()
             .map(MessageResponse::from)
             .toList();
-        markRead(event, currentUserId);
-        return messages;
     }
 
     @Transactional
@@ -74,18 +75,10 @@ public class EventMessageService {
             .toList();
     }
 
-    private void markRead(Event event, Long currentUserId) {
-        User user = userRepository.findById(currentUserId)
+    private void markRead(Event event, Long currentUserId, LocalDateTime lastReadAt) {
+        userRepository.findById(currentUserId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
-        EventMessageRead read = readRepository
-            .findByEvent_IdAndUser_Id(event.getId(), currentUserId)
-            .orElse(null);
-        LocalDateTime now = LocalDateTime.now();
-        if (read == null) {
-            readRepository.save(new EventMessageRead(event, user, now));
-        } else {
-            read.markRead(now);
-        }
+        readRepository.markRead(event.getId(), currentUserId, lastReadAt);
     }
 
     private void requireAccess(Event event, Long userId) {
