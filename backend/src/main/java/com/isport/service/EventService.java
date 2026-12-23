@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.springframework.data.domain.Pageable;
@@ -18,6 +19,7 @@ import com.isport.dto.EventDetailResponse;
 import com.isport.dto.ParticipantResponse;
 import com.isport.dto.PublicEventResponse;
 import com.isport.entity.Event;
+import com.isport.entity.EventNotificationType;
 import com.isport.entity.User;
 import com.isport.exception.ApiException;
 import com.isport.repository.EventRepository;
@@ -30,12 +32,16 @@ public class EventService {
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
     private final GeocodingService geocodingService;
+    private final EventNotificationService notifications;
+
+    private static final DateTimeFormatter NOTIFICATION_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm");
 
     public EventService(EventRepository eventRepository, UserRepository userRepository,
-                        GeocodingService geocodingService) {
+                        GeocodingService geocodingService, EventNotificationService notifications) {
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
         this.geocodingService = geocodingService;
+        this.notifications = notifications;
     }
 
     // US-05 : créer un événement ; l'utilisateur connecté en est l'organisateur
@@ -131,17 +137,47 @@ public class EventService {
         if (request.maxParticipants() < event.getParticipants().size()) {
             throw new ApiException(HttpStatus.CONFLICT, "La capacité est inférieure au nombre d'inscrits");
         }
+        List<String> changes = describeChanges(event, request, start);
         event.setTitle(request.title().trim());
         event.setSport(request.sport().trim());
         event.setStartsAt(start);
         event.setPlace(request.location().trim());
         event.setMaxParticipants(request.maxParticipants());
+        if (!changes.isEmpty()) {
+            notifications.notifyParticipants(event, EventNotificationType.UPDATED,
+                "L'événement « " + event.getTitle() + " » a été modifié : " + String.join(" ; ", changes) + ".");
+        }
         return EventResponse.from(event, userId);
+    }
+
+    // US-14 : liste lisible de ce qui change, pour le message envoyé aux inscrits
+    private List<String> describeChanges(Event event, CreateEventRequest request, LocalDateTime start) {
+        List<String> changes = new ArrayList<>();
+        if (!event.getTitle().equals(request.title().trim())) {
+            // Le nouveau titre figure déjà dans l'en-tête. Le répéter peut dépasser les 500 caractères.
+            changes.add("nouveau titre");
+        }
+        if (!event.getSport().equals(request.sport().trim())) {
+            changes.add("sport : " + request.sport().trim());
+        }
+        if (!event.getStartsAt().equals(start)) {
+            changes.add("date : " + start.format(NOTIFICATION_DATE));
+        }
+        if (!event.getPlace().equals(request.location().trim())) {
+            changes.add("lieu : " + request.location().trim());
+        }
+        if (event.getMaxParticipants() != request.maxParticipants()) {
+            changes.add("places : " + request.maxParticipants());
+        }
+        return changes;
     }
 
     @Transactional
     public void cancel(Long id, Long userId) {
-        lockOwnedEvent(id, userId).cancel();
+        Event event = lockOwnedEvent(id, userId);
+        event.cancel();
+        notifications.notifyParticipants(event, EventNotificationType.CANCELLED,
+            "L'événement « " + event.getTitle() + " » a été annulé par l'organisateur.");
     }
 
     @Transactional(readOnly = true)
