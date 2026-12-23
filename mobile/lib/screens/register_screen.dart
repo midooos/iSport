@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../app.dart';
+import '../widgets/auth_panel.dart';
 
 /// Inscription avec les mêmes règles que POST /api/auth/register.
 class RegisterScreen extends StatefulWidget {
@@ -60,172 +61,99 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _formKey,
-                child: AutofillGroup(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        'iSport · rencontres locales',
-                        style: TextStyle(color: AppColors.inkSoft),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Créer un compte',
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      if (_error != null) ...[
-                        _Message(
-                          text: _error!,
-                          color: AppColors.ember,
-                          background: AppColors.emberBg,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      TextFormField(
-                        key: const Key('register-login'),
-                        controller: _login,
-                        decoration: const InputDecoration(
-                          labelText: "Nom d'utilisateur",
-                        ),
-                        textInputAction: TextInputAction.next,
-                        enabled: !_loading,
-                        validator: (value) {
-                          final login = value?.trim() ?? '';
-                          if (login.isEmpty) {
-                            return "Indique ton nom d'utilisateur.";
-                          }
-                          if (login.length > 50) {
-                            return "Le nom d'utilisateur ne doit pas dépasser 50 caractères.";
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('register-email'),
-                        controller: _email,
-                        decoration: const InputDecoration(labelText: 'Email'),
-                        keyboardType: TextInputType.emailAddress,
-                        autofillHints: const [AutofillHints.email],
-                        textInputAction: TextInputAction.next,
-                        enabled: !_loading,
-                        validator: (value) {
-                          final email = value?.trim() ?? '';
-                          if (email.isEmpty) return "Indique ton email.";
-                          if (!email.contains('@')) {
-                            return "Cet email n'est pas valide.";
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('register-password'),
-                        controller: _password,
-                        decoration: const InputDecoration(
-                          labelText: 'Mot de passe',
-                        ),
-                        obscureText: true,
-                        autofillHints: const [AutofillHints.newPassword],
-                        textInputAction: TextInputAction.next,
-                        enabled: !_loading,
-                        validator: (value) {
-                          final password = value ?? '';
-                          if (password.isEmpty) {
-                            return 'Indique ton mot de passe.';
-                          }
-                          if (password.length < 8) {
-                            return 'Le mot de passe doit contenir au moins 8 caractères.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('register-confirm-password'),
-                        controller: _confirmPassword,
-                        decoration: const InputDecoration(
-                          labelText: 'Confirmer le mot de passe',
-                        ),
-                        obscureText: true,
-                        autofillHints: const [AutofillHints.newPassword],
-                        textInputAction: TextInputAction.done,
-                        enabled: !_loading,
-                        onFieldSubmitted: (_) => _submit(),
-                        validator: (value) {
-                          if (value != _password.text) {
-                            return 'La confirmation ne correspond pas.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      FilledButton(
-                        key: const Key('register-submit'),
-                        onPressed: _loading ? null : _submit,
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: Text(
-                          _loading ? 'Création...' : 'Créer mon compte',
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextButton(
-                        key: const Key('register-back-login'),
-                        onPressed: _loading
-                            ? null
-                            : () =>
-                                  Navigator.of(context)
-                                      .pushReplacementNamed(AppRoutes.login),
-                        child: const Text('J’ai déjà un compte'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+    return AuthPanel(
+      formKey: _formKey,
+      busy: _loading,
+      register: true,
+      error: _error,
+      children: [
+        TextFormField(
+          key: const Key('register-login'),
+          controller: _login,
+          decoration: const InputDecoration(labelText: "Nom d'utilisateur"),
+          textInputAction: TextInputAction.next,
+          enabled: !_loading,
+          validator: (value) {
+            final login = value?.trim() ?? '';
+            if (login.isEmpty) {
+              return "Indique ton nom d'utilisateur.";
+            }
+            if (login.length > 50) {
+              return "Le nom d'utilisateur ne doit pas dépasser 50 caractères.";
+            }
+            return null;
+          },
         ),
-      ),
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.text,
-    required this.color,
-    required this.background,
-  });
-
-  final String text;
-  final Color color;
-  final Color background;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(text, style: TextStyle(color: color)),
+        const SizedBox(height: 16),
+        TextFormField(
+          key: const Key('register-email'),
+          controller: _email,
+          decoration: const InputDecoration(labelText: 'Email'),
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.next,
+          enabled: !_loading,
+          validator: (value) {
+            final email = value?.trim() ?? '';
+            if (email.isEmpty) return "Indique ton email.";
+            if (!email.contains('@')) {
+              return "Cet email n'est pas valide.";
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          key: const Key('register-password'),
+          controller: _password,
+          decoration: const InputDecoration(
+            labelText: 'Mot de passe',
+            helperText: '8 caractères minimum.',
+          ),
+          obscureText: true,
+          autofillHints: const [AutofillHints.newPassword],
+          textInputAction: TextInputAction.next,
+          enabled: !_loading,
+          validator: (value) {
+            final password = value ?? '';
+            if (password.isEmpty) {
+              return 'Indique ton mot de passe.';
+            }
+            if (password.length < 8) {
+              return 'Le mot de passe doit contenir au moins 8 caractères.';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          key: const Key('register-confirm-password'),
+          controller: _confirmPassword,
+          decoration: const InputDecoration(
+            labelText: 'Confirmer le mot de passe',
+          ),
+          obscureText: true,
+          autofillHints: const [AutofillHints.newPassword],
+          textInputAction: TextInputAction.done,
+          enabled: !_loading,
+          onFieldSubmitted: (_) => _submit(),
+          validator: (value) {
+            if (value != _password.text) {
+              return 'La confirmation ne correspond pas.';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 24),
+        FilledButton(
+          key: const Key('register-submit'),
+          onPressed: _loading ? null : _submit,
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+          ),
+          child: Text(_loading ? 'Création…' : 'Créer mon compte'),
+        ),
+      ],
     );
   }
 }

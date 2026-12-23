@@ -20,6 +20,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   _ProfileStatus _status = _ProfileStatus.loading;
   String _error = '';
   String _notice = '';
+  String _savedLogin = '';
   bool _saving = false;
   bool _started = false;
 
@@ -48,7 +49,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final profile = await Services.of(context).profile.fetch();
       if (!mounted) return;
       setState(() {
-        _login.text = profile.login;
+        _savedLogin = profile.login;
+        _login.text = _savedLogin;
         _email.text = profile.email;
         _status = _ProfileStatus.ready;
       });
@@ -77,7 +79,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .update(login: _login.text, email: _email.text);
       if (!mounted) return;
       setState(() {
-        _login.text = profile.login;
+        _savedLogin = profile.login;
+        _login.text = _savedLogin;
         _email.text = profile.email;
         _notice = 'Profil modifié avec succès.';
       });
@@ -106,8 +109,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon profil')),
-      body: _buildBody(),
+      appBar: AppBar(
+        title: const Wordmark(),
+        actions: [
+          IconButton(
+            tooltip: 'Historique et statistiques',
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.history),
+            icon: const Icon(Icons.history),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: ContentWidth(width: 620, child: _buildBody()),
+      ),
     );
   }
 
@@ -138,78 +153,125 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       case _ProfileStatus.ready:
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Mes informations',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  TextFormField(
-                    key: const Key('profile-login'),
-                    controller: _login,
-                    decoration: const InputDecoration(labelText: 'Login'),
-                    enabled: !_saving,
-                    validator: (value) {
-                      final login = value?.trim() ?? '';
-                      if (login.isEmpty) {
-                        return 'Le login est obligatoire.';
-                      }
-                      if (login.length > 50) {
-                        return 'Le login ne doit pas dépasser 50 caractères.';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    key: const Key('profile-email'),
-                    controller: _email,
-                    decoration: const InputDecoration(labelText: 'Email'),
-                    keyboardType: TextInputType.emailAddress,
-                    enabled: !_saving,
-                    validator: (value) {
-                      final email = value?.trim() ?? '';
-                      if (email.isEmpty) {
-                        return "L'email est obligatoire.";
-                      }
-                      if (!_emailPattern.hasMatch(email)) {
-                        return "L'email n'est pas valide.";
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  if (_error.isNotEmpty)
-                    Text(
-                      _error,
-                      style: const TextStyle(color: AppColors.ember),
-                    ),
-                  if (_notice.isNotEmpty)
-                    Text(
-                      _notice,
-                      style: const TextStyle(color: AppColors.turf),
-                    ),
-                  if (_error.isNotEmpty || _notice.isNotEmpty)
-                    const SizedBox(height: 16),
-                  FilledButton(
-                    key: const Key('profile-submit'),
-                    onPressed: _saving ? null : _save,
-                    child: Text(_saving ? 'Enregistrement...' : 'Enregistrer'),
-                  ),
-                ],
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SportBanner(
+                title: 'Mon profil',
+                subtitle: 'Les informations de ton compte.',
+                photo: 'football',
+                compact: true,
               ),
-            ),
+              const SizedBox(height: 14),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(19),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: AppColors.gold,
+                              radius: 25,
+                              child: Text(
+                                _savedLogin.isEmpty
+                                    ? ''
+                                    : _savedLogin.characters.first
+                                          .toUpperCase(),
+                                style: heading(22),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Mon compte', style: heading(21)),
+                                  const Text(
+                                    'Tes informations personnelles',
+                                    style: TextStyle(color: AppColors.inkSoft),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        const Divider(),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Modifier mes informations',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          key: const Key('profile-login'),
+                          controller: _login,
+                          decoration: const InputDecoration(
+                            labelText: "Nom d'utilisateur",
+                          ),
+                          enabled: !_saving,
+                          validator: (value) {
+                            final login = value?.trim() ?? '';
+                            if (login.isEmpty) {
+                              return "Indique ton nom d'utilisateur.";
+                            }
+                            if (login.length > 50) {
+                              return "Le nom d'utilisateur ne doit pas dépasser 50 caractères.";
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          key: const Key('profile-email'),
+                          controller: _email,
+                          decoration: const InputDecoration(labelText: 'Email'),
+                          keyboardType: TextInputType.emailAddress,
+                          enabled: !_saving,
+                          validator: (value) {
+                            final email = value?.trim() ?? '';
+                            if (email.isEmpty) {
+                              return "L'email est obligatoire.";
+                            }
+                            if (!_emailPattern.hasMatch(email)) {
+                              return "L'email n'est pas valide.";
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 24),
+                        if (_error.isNotEmpty) FeedbackBox(_error, error: true),
+                        if (_notice.isNotEmpty) FeedbackBox(_notice),
+                        if (_error.isNotEmpty || _notice.isNotEmpty)
+                          const SizedBox(height: 16),
+                        FilledButton(
+                          key: const Key('profile-submit'),
+                          onPressed: _saving ? null : _save,
+                          child: Text(
+                            _saving ? 'Enregistrement…' : 'Enregistrer',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.insights),
+                onPressed: () =>
+                    Navigator.pushNamed(context, AppRoutes.history),
+                label: const Text('Voir l’historique de mes événements'),
+              ),
+            ],
           ),
         );
     }

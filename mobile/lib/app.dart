@@ -12,10 +12,15 @@ import 'services/activity_service.dart';
 import 'services/event_service.dart';
 import 'services/profile_service.dart';
 import 'models/event.dart';
+import 'widgets/brand.dart';
+import 'screens/public_home.dart';
+
+export 'widgets/brand.dart';
 
 /// Noms des écrans, pour la navigation (Navigator.pushReplacementNamed...).
 abstract final class AppRoutes {
   static const start = '/';
+  static const home = '/home';
   static const login = '/login';
   static const register = '/register';
   static const events = '/events';
@@ -58,18 +63,6 @@ class Services extends InheritedWidget {
       profile != oldWidget.profile;
 }
 
-/// Couleurs reprises du site web (frontend/src/index.css).
-abstract final class AppColors {
-  static const court = Color(0xFF187653);
-  static const ink = Color(0xFF153F32);
-  static const inkSoft = Color(0xFF62756C);
-  static const chalk = Color(0xFFF4F7F1);
-  static const turfBg = Color(0xFFE4F2E7);
-  static const turf = Color(0xFF176345);
-  static const ember = Color(0xFFA94332);
-  static const emberBg = Color(0xFFF9E7E1);
-}
-
 class IsportApp extends StatelessWidget {
   const IsportApp({
     super.key,
@@ -94,28 +87,20 @@ class IsportApp extends StatelessWidget {
       child: MaterialApp(
         title: 'iSport',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: AppColors.court,
-            primary: AppColors.court,
-            surface: Colors.white,
+        theme: sportTheme(),
+        locale: const Locale('fr', 'FR'),
+        supportedLocales: const [Locale('fr', 'FR')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        // Même après un rechargement sur /events, la session choisit la
+        // première page. Ne pas empiler une route sous le tableau de bord.
+        onGenerateInitialRoutes: (_) => [
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: AppRoutes.start),
+            builder: (_) => const StartupScreen(),
           ),
-          scaffoldBackgroundColor: AppColors.chalk,
-          appBarTheme: const AppBarTheme(
-            backgroundColor: AppColors.chalk,
-            foregroundColor: AppColors.ink,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-          ),
-          inputDecorationTheme: const InputDecorationTheme(
-            border: OutlineInputBorder(),
-            filled: true,
-            fillColor: Colors.white,
-          ),
-        ),
-        initialRoute: AppRoutes.start,
+        ],
         routes: {
-          AppRoutes.start: (_) => const StartupScreen(),
+          AppRoutes.home: (_) => const PublicHome(),
           AppRoutes.login: (_) => const LoginScreen(),
           AppRoutes.register: (_) => const RegisterScreen(),
           AppRoutes.events: (_) => const EventsScreen(),

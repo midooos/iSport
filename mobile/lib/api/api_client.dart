@@ -42,19 +42,24 @@ class ApiClient {
     return _send('GET', path, query: query);
   }
 
-  Future<dynamic> post(String path, {Object? body}) {
-    return _send('POST', path, body: body);
+  Future<dynamic> post(String path, {Object? body, Duration? deadline}) {
+    return _send('POST', path, body: body, deadline: deadline);
   }
 
   Future<dynamic> put(String path, {Object? body}) {
     return _send('PUT', path, body: body);
   }
 
-  Future<dynamic> _send(String method, String path,
-      {Map<String, String>? query, Object? body}) async {
-    final uri = Uri.parse('$baseUrl$path').replace(
-      queryParameters: (query == null || query.isEmpty) ? null : query,
-    );
+  Future<dynamic> _send(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Object? body,
+    Duration? deadline,
+  }) async {
+    final uri = Uri.parse(
+      '$baseUrl$path',
+    ).replace(queryParameters: (query == null || query.isEmpty) ? null : query);
 
     final headers = <String, String>{'Accept': 'application/json'};
     if (body != null) headers['Content-Type'] = 'application/json';
@@ -68,16 +73,18 @@ class ApiClient {
       final request = http.Request(method, uri)..headers.addAll(headers);
       if (body != null) request.body = jsonEncode(body);
       response = await http.Response.fromStream(
-        await _http.send(request).timeout(timeout),
+        await _http.send(request).timeout(deadline ?? timeout),
       );
     } on TimeoutException {
       throw ApiException('Le serveur met trop de temps à répondre. Réessaie.');
     } on SocketException {
       throw ApiException(
-          'Impossible de joindre le serveur. Vérifie ta connexion et que le backend est démarré.');
+        'Impossible de joindre le serveur. Vérifie ta connexion et que le backend est démarré.',
+      );
     } on http.ClientException {
       throw ApiException(
-          'Impossible de joindre le serveur. Vérifie ta connexion et que le backend est démarré.');
+        'Impossible de joindre le serveur. Vérifie ta connexion et que le backend est démarré.',
+      );
     }
 
     final text = utf8.decode(response.bodyBytes);
