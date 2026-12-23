@@ -1,0 +1,48 @@
+package com.isport.controller;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.isport.dto.EventNotificationResponse;
+import com.isport.dto.UnreadNotificationCount;
+import com.isport.service.EventNotificationService;
+
+// US-14 : notifications de modification ou d'annulation d'un événement
+@RestController
+@RequestMapping("/api/notifications")
+public class EventNotificationController {
+
+    private final EventNotificationService notifications;
+
+    public EventNotificationController(EventNotificationService notifications) {
+        this.notifications = notifications;
+    }
+
+    @GetMapping
+    public List<EventNotificationResponse> list(@AuthenticationPrincipal Long userId) {
+        return notifications.findAll(userId);
+    }
+
+    @GetMapping("/unread-count")
+    public UnreadNotificationCount unreadCount(@AuthenticationPrincipal Long userId) {
+        return notifications.unreadCount(userId);
+    }
+
+    @PostMapping("/{id}/read")
+    public EventNotificationResponse markRead(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
+        return notifications.markRead(id, userId);
+    }
+
+    @PostMapping("/read-all")
+    public ResponseEntity<Void> markAllRead(@AuthenticationPrincipal Long userId) {
+        notifications.markAllRead(userId);
+        return ResponseEntity.noContent().build();
+    }
+}
