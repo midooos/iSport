@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app.dart';
-
 String greeting(int hour, [String? login]) {
   final word = hour >= 5 && hour < 18 ? 'Bonjour' : 'Bonsoir';
   final name = login?.trim() ?? '';
@@ -9,9 +7,10 @@ String greeting(int hour, [String? login]) {
 }
 
 class WelcomeText extends StatefulWidget {
-  const WelcomeText({super.key, this.login});
+  const WelcomeText({super.key, this.login, required this.builder});
 
   final String? login;
+  final Widget Function(String) builder;
 
   @override
   State<WelcomeText> createState() => _WelcomeTextState();
@@ -37,14 +36,6 @@ class _WelcomeTextState extends State<WelcomeText> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      greeting(_hour, widget.login),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        color: AppColors.turf,
-        fontWeight: FontWeight.w700,
-      ),
-    );
+    return widget.builder(greeting(_hour, widget.login));
   }
 }

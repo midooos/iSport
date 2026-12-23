@@ -18,6 +18,27 @@ class EventService {
 
   final ApiClient _api;
 
+  Future<List<PublicEvent>> publicEvents(String? sport) async {
+    final data = await _api.get('/api/public/events', query: {'sport': ?sport});
+    if (data is! List) throw ApiException('Liste de rencontres invalide.');
+    try {
+      return data
+          .map(
+            (row) => PublicEvent(
+              row['title'] as String,
+              row['location'] as String,
+              DateTime.parse(row['startsAt'] as String),
+              (row['availablePlaces'] as num).toInt(),
+            ),
+          )
+          .toList();
+    } on TypeError {
+      throw ApiException('Données de rencontre invalides.');
+    } on FormatException {
+      throw ApiException('Date de rencontre invalide.');
+    }
+  }
+
   /// GET /api/events : événements à venir, du plus proche au plus lointain.
   Future<List<Event>> fetchUpcoming({
     String? sport,
@@ -95,4 +116,11 @@ class EventService {
     }
     throw ApiException('Réponse du message invalide.');
   }
+}
+
+class PublicEvent {
+  const PublicEvent(this.title, this.location, this.startsAt, this.free);
+  final String title, location;
+  final DateTime startsAt;
+  final int free;
 }

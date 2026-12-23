@@ -10,6 +10,7 @@ class Event {
     required this.participantsCount,
     required this.isFull,
     required this.joined,
+    this.organizerId,
     this.organizerLogin,
   });
 
@@ -22,6 +23,7 @@ class Event {
   final int participantsCount;
   final bool isFull;
   final bool joined;
+  final int? organizerId;
   final String? organizerLogin;
 
   int get remainingPlaces =>
@@ -40,6 +42,7 @@ class Event {
       participantsCount: (json['participantsCount'] as num? ?? 0).toInt(),
       isFull: json['status'] == 'COMPLET',
       joined: json['joined'] as bool? ?? false,
+      organizerId: organizer is Map ? (organizer['id'] as num?)?.toInt() : null,
       organizerLogin: organizer is Map ? organizer['login'] as String? : null,
     );
   }

@@ -23,6 +23,7 @@ class _EventChatScreenState extends State<EventChatScreen> {
   List<EventMessage> _messages = const [];
   String _error = '';
   bool _sending = false;
+  int? _me;
   bool _started = false;
 
   @override
@@ -31,6 +32,16 @@ class _EventChatScreenState extends State<EventChatScreen> {
     if (_started) return;
     _started = true;
     _load();
+    _identify();
+  }
+
+  Future<void> _identify() async {
+    try {
+      final user = await Services.of(context).profile.fetch();
+      if (mounted) setState(() => _me = user.id);
+    } on ApiException {
+      // La lecture reste possible même si le nom du compte est indisponible.
+    }
   }
 
   @override
@@ -116,16 +127,45 @@ class _EventChatScreenState extends State<EventChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.event.title)),
-      body: Column(
-        children: [
-          Expanded(child: _buildMessages()),
-          _MessageInput(
-            controller: _controller,
-            sending: _sending,
-            onSend: _send,
-          ),
-        ],
+      appBar: AppBar(title: const Wordmark()),
+      body: ContentWidth(
+        child: Column(
+          children: [
+            if (MediaQuery.viewInsetsOf(context).bottom == 0 &&
+                MediaQuery.sizeOf(context).height > 420)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                child: SportBanner(
+                  title: widget.event.title,
+                  eyebrow: 'Coordination du match',
+                  compact: true,
+                ),
+              )
+            else
+              Text(
+                widget.event.title,
+                style: heading(18),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Messages',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+            Expanded(child: _buildMessages()),
+            _MessageInput(
+              controller: _controller,
+              sending: _sending,
+              onSend: _send,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -169,7 +209,10 @@ class _EventChatScreenState extends State<EventChatScreen> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           itemCount: _messages.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (_, index) => _MessageBubble(message: _messages[index]),
+          itemBuilder: (_, index) => _MessageBubble(
+            message: _messages[index],
+            mine: _messages[index].authorId == _me,
+          ),
         );
     }
   }
@@ -203,6 +246,7 @@ class _MessageInput extends StatelessWidget {
                 onSubmitted: (_) => onSend(),
                 decoration: const InputDecoration(
                   labelText: 'Votre message',
+                  hintText: 'Écris un message…',
                   counterText: '',
                 ),
               ),
@@ -227,7 +271,8 @@ class _MessageInput extends StatelessWidget {
 }
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message});
+  const _MessageBubble({required this.message, required this.mine});
+  final bool mine;
 
   final EventMessage message;
 
@@ -237,20 +282,27 @@ class _MessageBubble extends StatelessWidget {
         '${message.sentAt.hour.toString().padLeft(2, '0')}:'
         '${message.sentAt.minute.toString().padLeft(2, '0')}';
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 520),
+        constraints: BoxConstraints(
+          maxWidth: (MediaQuery.sizeOf(context).width * .78).clamp(0, 520),
+        ),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFDCE5DC)),
+          color: mine ? AppColors.turfBg : Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(mine ? 16 : 0),
+            topRight: Radius.circular(mine ? 0 : 16),
+            bottomLeft: Radius.circular(16),
+            bottomRight: Radius.circular(16),
+          ),
+          border: Border.all(color: AppColors.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              message.authorLogin,
+              mine ? 'Vous' : message.authorLogin,
               style: const TextStyle(
                 color: AppColors.court,
                 fontWeight: FontWeight.w700,
