@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../app.dart';
+import '../widgets/welcome_text.dart';
 
 /// Connexion avec email et mot de passe (POST /api/auth/login).
 class LoginScreen extends StatefulWidget {
@@ -34,9 +35,11 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await Services.of(context).auth.login(_email.text, _password.text);
+      final user = await Services.of(context).auth
+          .login(_email.text, _password.text);
       if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed(AppRoutes.events);
+      Navigator.of(context)
+          .pushReplacementNamed(AppRoutes.events, arguments: user.login);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -80,6 +83,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: AppColors.ink,
                         ),
                       ),
+                      const SizedBox(height: 6),
+                      const WelcomeText(),
                       const SizedBox(height: 24),
                       if (notice != null && _error == null) ...[
                         _Message(

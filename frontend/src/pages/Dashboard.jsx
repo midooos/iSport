@@ -4,6 +4,7 @@ import Card from "../components/Card.jsx";
 import Badge from "../components/Badge.jsx";
 import Input from "../components/Input.jsx";
 import Button from "../components/Button.jsx";
+import Welcome from "../components/Welcome.jsx";
 import { useAuth } from "../context/useAuth.js";
 
 
@@ -481,7 +482,7 @@ function Dashboard() {
 
             <header className="page__header dashboard__header">
                 <div>
-                    <p className="dashboard__eyebrow">iSport · rencontres locales</p>
+                    <p className="dashboard__eyebrow"><Welcome login={user?.login} /></p>
                     <h1>On joue ?</h1>
                     <p>Des matchs proposés par les joueurs près de chez vous.</p>
                 </div>

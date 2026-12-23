@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Input from "../components/Input.jsx";
 import Button from "../components/Button.jsx";
+import Welcome from "../components/Welcome.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { validateLogin } from "../utils/validation.js";
 
@@ -44,7 +45,7 @@ export default function Login() {
     <section className="auth-page" aria-labelledby="login-title">
       <header className="page__header auth-page__header">
         <h1 id="login-title">Connexion</h1>
-        <p>Content de te revoir.</p>
+        <p><Welcome /> Content de te revoir.</p>
       </header>
 
       <form className="form" onSubmit={handleSubmit} noValidate>
