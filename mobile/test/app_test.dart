@@ -65,6 +65,51 @@ class FakeBackend {
 
   Future<http.Response> handle(http.Request request) async {
     requests.add(request);
+    if (request.url.path == '/api/public/events') {
+      if (request.url.queryParameters['sport'] == 'Basketball') {
+        return jsonResponse([], 200);
+      }
+      return jsonResponse([
+        {
+          'title': 'Une rencontre publique',
+          'location': 'Ariana',
+          'startsAt': '2026-12-21T18:30:00',
+          'availablePlaces': 1,
+        },
+      ], 200);
+    }
+    if (request.url.path == '/api/assistant/chat') {
+      final message = (jsonDecode(request.body) as Map)['message'];
+      final stats = message == 'Mon activité';
+      final counts = {
+        'total': 2,
+        'started': 1,
+        'upcoming': 1,
+        'bySport': {'Tennis': 2},
+      };
+      return jsonResponse({
+        'reply': stats ? 'Tes statistiques' : 'Une proposition',
+        'engine': 'LOCAL',
+        'context': {
+          'topic': stats ? 'ACTIVITY' : 'EVENTS',
+          'period': stats ? 'WEEK' : 'ANY',
+        },
+        if (!stats && message != 'Actualiser')
+          'events': [
+            {
+              'event': event(1, 'Session de test', 'Tennis'),
+              'reason': 'À proximité',
+            },
+          ],
+        if (stats)
+          'activity': {
+            'firstDay': '2026-12-21',
+            'lastDay': '2026-12-27',
+            'registered': counts,
+            'organized': counts,
+          },
+      }, 200);
+    }
     if (request.url.path == '/api/auth/login') {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       if (body['password'] != 'motdepasse1') {
@@ -180,6 +225,38 @@ void main() {
 
     expect(find.text('Connexion'), findsOneWidget);
     expect(find.text('Se connecter'), findsOneWidget);
+  });
+
+  testWidgets(
+    'rouvrir /events ne laisse aucun écran de chargement sous la liste',
+    (tester) async {
+      final platform = tester.binding.platformDispatcher;
+      platform.defaultRouteNameTestValue = AppRoutes.events;
+      addTearDown(platform.clearDefaultRouteNameTestValue);
+
+      await startApp(tester, savedToken: 'jwt-ok');
+
+      final title = find.text('On joue ?');
+      expect(title, findsOneWidget);
+      expect(Navigator.of(tester.element(title)).canPop(), isFalse);
+      expect(
+        backend.requests.where((r) => r.url.path == '/api/events'),
+        hasLength(1),
+      );
+    },
+  );
+
+  testWidgets('rouvrir /events sans session reste sur la connexion', (
+    tester,
+  ) async {
+    final platform = tester.binding.platformDispatcher;
+    platform.defaultRouteNameTestValue = AppRoutes.events;
+    addTearDown(platform.clearDefaultRouteNameTestValue);
+
+    await startApp(tester);
+
+    expect(find.text('Connexion'), findsOneWidget);
+    expect(backend.requests.where((r) => r.url.path == '/api/events'), isEmpty);
   });
 
   testWidgets('la connexion mène à la liste des événements à venir', (
@@ -373,6 +450,7 @@ void main() {
 
     expect(find.text('Foot à 5'), findsOneWidget);
     expect(find.text('Bonjour à tous'), findsOneWidget);
+    expect(find.text('Vous'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('chat-message')),
       'Nouvelle question',
@@ -466,4 +544,127 @@ void main() {
 
     expect(find.text('Connexion'), findsOneWidget);
   });
+  void phone(WidgetTester tester) {
+    tester.view.physicalSize = const Size(340, 700);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.25;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+  }
+
+  Future<void> press(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('petit écran : accueil public, sport et retour à la connexion', (
+    tester,
+  ) async {
+    phone(tester);
+    await startApp(tester);
+    await press(tester, find.text('Accueil'));
+    expect(find.text('Trouve ton sport.'), findsOneWidget);
+    expect(find.text('Une rencontre publique'), findsOneWidget);
+    expect(backend.requests.last.headers['Authorization'], isNull);
+    await press(tester, find.text('Basket'));
+    expect(backend.requests.last.url.queryParameters['sport'], 'Basketball');
+    expect(
+      find.textContaining('Aucune rencontre prévue pour ce sport'),
+      findsOneWidget,
+    );
+    await press(tester, find.text('Tous les sports'));
+    expect(find.text('Une rencontre publique'), findsOneWidget);
+    await press(tester, find.text('Connexion'));
+    await press(tester, find.byKey(const Key('login-register')));
+    expect(find.text('Inscription'), findsOneWidget);
+    await press(tester, find.byKey(const Key('register-back-login')));
+    expect(find.text('Connexion'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'petit écran : détail, historique, profil, filtres et calendrier en français',
+    (tester) async {
+      phone(tester);
+      await startApp(tester, savedToken: 'jwt-ok');
+      await tester.drag(find.byType(ListView), const Offset(0, -370));
+      await tester.pumpAndSettle();
+      await press(tester, find.byTooltip('Détails de la rencontre').first);
+      expect(find.text('Organisateur'), findsOneWidget);
+      expect(find.text('sami'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await press(tester, find.byTooltip('Historique et statistiques'));
+      await tester.scrollUntilVisible(find.text('décembre 2026'), 120);
+      expect(find.text('décembre 2026'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await press(tester, find.byTooltip('Mon profil'));
+      expect(find.text('Mon compte'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView), const Offset(0, 800));
+      await tester.pumpAndSettle();
+      await press(tester, find.byTooltip('Filtrer par date et lieu'));
+      await press(tester, find.text('Choisir une date'));
+      expect(find.text('Choisir'), findsOneWidget);
+      expect(
+        Localizations.localeOf(tester.element(find.text('Choisir')))
+            .languageCode,
+        'fr',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'assistant : contexte, inscription explicite, statistiques et isolation après déconnexion',
+    (tester) async {
+      await startApp(tester, savedToken: 'jwt-ok');
+      await press(tester, find.byTooltip('Assistant iSport'));
+      await press(tester, find.text('Trouver une rencontre'));
+      expect(find.text('Session de test'), findsOneWidget);
+      expect(backend.requests.last.headers['Authorization'], 'Bearer jwt-ok');
+      expect(
+        backend.requests.where((r) => r.url.path.endsWith('/join')),
+        isEmpty,
+      );
+      await press(
+        tester,
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Rejoindre'),
+        ),
+      );
+      expect(
+        backend.requests.where((r) => r.url.path.endsWith('/join')),
+        hasLength(1),
+      );
+      await press(tester, find.text('Mon activité'));
+      final data = jsonDecode(backend.requests.last.body) as Map;
+      expect(data['context']['topic'], 'EVENTS');
+      expect(data['previous'], contains('Trouver une rencontre'));
+      expect(find.text('J’organise'), findsOneWidget);
+      expect(find.text('Mes inscriptions'), findsOneWidget);
+      await press(tester, find.byTooltip('Fermer l’assistant'));
+      await press(tester, find.byTooltip('Se déconnecter'));
+      await tester.enterText(
+        find.byKey(const Key('login-email')),
+        'autre@example.test',
+      );
+      await tester.enterText(
+        find.byKey(const Key('login-password')),
+        'motdepasse1',
+      );
+      await press(tester, find.byKey(const Key('login-submit')));
+      await press(tester, find.byTooltip('Assistant iSport'));
+      expect(find.text('Mes inscriptions'), findsNothing);
+      expect(find.text('Session de test'), findsNothing);
+    },
+  );
 }

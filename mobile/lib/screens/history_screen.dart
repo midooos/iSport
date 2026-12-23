@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
@@ -72,8 +73,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Historique et statistiques')),
-      body: _buildBody(),
+      appBar: AppBar(title: const Wordmark()),
+      body: SafeArea(top: false, child: ContentWidth(child: _buildBody())),
     );
   }
 
@@ -107,18 +108,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
           onRefresh: _load,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
+              const SportBanner(
+                title: 'Historique et statistiques',
+                subtitle: 'Retrouve tes rencontres et ton activité.',
+                photo: 'tennis',
+                compact: true,
+              ),
+              const SizedBox(height: 18),
+              Text('Mon activité', style: heading(22)),
+              const SizedBox(height: 12),
               _Statistics(summary: _summary!),
               const SizedBox(height: 24),
-              const Text(
-                'Événements passés',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
-              ),
+              Text('Événements passés', style: heading(22)),
               const SizedBox(height: 12),
               if (_history.isEmpty)
                 const Padding(
@@ -151,14 +154,34 @@ class _Statistics extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            _StatCard(label: 'Inscriptions', value: summary.joined),
-            _StatCard(label: 'Terminés', value: summary.completed),
-            _StatCard(label: 'Organisés', value: summary.created),
-          ],
+        LayoutBuilder(
+          builder: (context, box) {
+            final columns =
+                box.maxWidth >= 340 * MediaQuery.textScalerOf(context).scale(1)
+                ? 3
+                : 1;
+            final width = (box.maxWidth - (columns - 1) * 8) / columns;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, count) in [
+                  ('Inscriptions', summary.joined),
+                  ('Commencés', summary.completed),
+                  ('Organisés', summary.created),
+                ])
+                  SizedBox(
+                    width: width,
+                    child: _StatCard(label: label, value: count),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Une inscription ne confirme pas ta présence.',
+          style: TextStyle(color: AppColors.inkSoft, fontSize: 13),
         ),
         if (summary.bySport.isNotEmpty) ...[
           const SizedBox(height: 20),
@@ -190,19 +213,15 @@ class _StatCard extends StatelessWidget {
         side: const BorderSide(color: Color(0xFFDCE5DC)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text('$value', style: heading(28)),
             Text(
-              '$value',
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: AppColors.court,
-              ),
+              label,
+              style: const TextStyle(fontSize: 13, color: AppColors.inkSoft),
             ),
-            Text(label, style: const TextStyle(color: AppColors.inkSoft)),
           ],
         ),
       ),
@@ -215,6 +234,12 @@ class _Distribution extends StatelessWidget {
 
   final String title;
   final Map<String, int> values;
+
+  String _label(String key) {
+    if (title != 'Par mois') return key;
+    final date = DateTime.tryParse('$key-01');
+    return date == null ? key : DateFormat.yMMMM('fr').format(date);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -235,7 +260,7 @@ class _Distribution extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(entry.key),
+                Expanded(child: Text(_label(entry.key))),
                 Text(
                   '${entry.value}',
                   style: const TextStyle(fontWeight: FontWeight.w700),
@@ -256,9 +281,7 @@ class _HistoryEvent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = event.startsAt;
-    final time =
-        '${date.hour.toString().padLeft(2, '0')}:'
-        '${date.minute.toString().padLeft(2, '0')}';
+    final time = sportTime(date);
     return Card(
       color: Colors.white,
       elevation: 0,
@@ -268,7 +291,12 @@ class _HistoryEvent extends StatelessWidget {
         side: const BorderSide(color: Color(0xFFDCE5DC)),
       ),
       child: ListTile(
-        title: Text(event.title),
+        isThreeLine: true,
+        leading: FittedBox(child: DateBadge(date)),
+        title: Text(
+          event.title,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
         subtitle: Text(
           '${event.sport} · ${event.location} · '
           '${date.day}/${date.month}/${date.year} à $time',
