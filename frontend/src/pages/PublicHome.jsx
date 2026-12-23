@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import PublicHeader, { RegisterLink, Wordmark } from "../components/PublicHeader.jsx";
+import Welcome from "../components/Welcome.jsx";
 import { getPublicEvents } from "../services/api.js";
 import { Arrow, Pin, Steps } from "../components/HomeIllustrations.jsx";
 import "./PublicHome.css";
@@ -117,7 +118,7 @@ export default function PublicHome() {
         <div className="home-hero">
           <div className="home-wrap">
             <h1>Trouve ton sport. <span>Rejoins le jeu.</span></h1>
-            <p>Des rencontres sportives près de chez toi.</p>
+            <p><Welcome /> Des rencontres sportives près de chez toi.</p>
             <RegisterLink>
               Créer un compte pour commencer <Arrow />
             </RegisterLink>

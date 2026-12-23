@@ -5,6 +5,7 @@ import '../app.dart';
 import '../models/event.dart';
 import '../services/event_service.dart';
 import '../widgets/event_card.dart';
+import '../widgets/welcome_text.dart';
 
 enum _Status { loading, ready, error }
 
@@ -30,6 +31,8 @@ class _EventsScreenState extends State<EventsScreen> {
   // Numéro de la dernière demande : si l'utilisateur change de sport pendant un chargement,
   // on ignore l'ancienne réponse pour ne pas afficher la mauvaise liste.
   int _request = 0;
+  int _profileRequest = 0;
+  String? _login;
   bool _started = false;
 
   @override
@@ -37,7 +40,29 @@ class _EventsScreenState extends State<EventsScreen> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    final login = ModalRoute.of(context)?.settings.arguments;
+    if (login is String) {
+      _login = login;
+    } else {
+      _refreshLogin();
+    }
     _load();
+  }
+
+  Future<void> _refreshLogin() async {
+    final request = ++_profileRequest;
+    String? login;
+    try {
+      login = (await Services.of(context).profile.fetch()).login;
+    } on ApiException {
+      // La liste reste accessible avec une salutation sans pseudo.
+    }
+    if (mounted && request == _profileRequest) setState(() => _login = login);
+  }
+
+  Future<void> _openProfile() async {
+    await Navigator.of(context).pushNamed(AppRoutes.profile);
+    if (mounted) await _refreshLogin();
   }
 
   Future<void> _load({bool showSpinner = true}) async {
@@ -170,7 +195,7 @@ class _EventsScreenState extends State<EventsScreen> {
           IconButton(
             tooltip: 'Mon profil',
             icon: const Icon(Icons.person),
-            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.profile),
+            onPressed: _openProfile,
           ),
           IconButton(
             tooltip: 'Se déconnecter',
@@ -182,6 +207,10 @@ class _EventsScreenState extends State<EventsScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: WelcomeText(login: _login),
+          ),
           _SportFilter(selected: _sport, onSelected: _selectSport),
           Expanded(child: _buildBody()),
         ],

@@ -12,6 +12,7 @@ import 'package:isport_mobile/services/activity_service.dart';
 import 'package:isport_mobile/services/auth_service.dart';
 import 'package:isport_mobile/services/event_service.dart';
 import 'package:isport_mobile/services/profile_service.dart';
+import 'package:isport_mobile/widgets/welcome_text.dart';
 
 http.Response jsonResponse(Object body, int status) => http.Response.bytes(
   utf8.encode(jsonEncode(body)),
@@ -44,6 +45,7 @@ Map<String, Object?> event(
 class FakeBackend {
   final requests = <http.Request>[];
   bool tokenExpired = false;
+  bool profileUnavailable = false;
   bool conflict = false;
   Map<String, Object?> profile = {
     'id': 1,
@@ -107,6 +109,7 @@ class FakeBackend {
       return jsonResponse([events.first], 200);
     }
     if (request.url.path == '/api/users/me') {
+      if (profileUnavailable) return jsonResponse({}, 503);
       if (request.method == 'PUT') {
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         profile = {'id': 1, 'login': body['login'], 'email': body['email']};
@@ -154,11 +157,15 @@ class FakeBackend {
 void main() {
   late FakeBackend backend;
 
-  Future<void> startApp(WidgetTester tester, {String? savedToken}) async {
+  Future<void> startApp(
+    WidgetTester tester, {
+    String? savedToken,
+    bool profileUnavailable = false,
+  }) async {
     FlutterSecureStorage.setMockInitialValues(
       savedToken == null ? {} : {'isport_token': savedToken},
     );
-    backend = FakeBackend();
+    backend = FakeBackend()..profileUnavailable = profileUnavailable;
     final api = ApiClient(
       baseUrl: 'http://api.test',
       tokenStorage: TokenStorage(),
@@ -175,9 +182,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  test('la salutation dépend de l’heure locale et du pseudo disponible', () {
+    for (final hour in [0, 4, 18, 23]) {
+      expect(greeting(hour), 'Bonsoir !');
+    }
+    for (final hour in [5, 12, 17]) {
+      expect(greeting(hour, '  Amel '), 'Bonjour Amel !');
+    }
+    expect(greeting(9, '  '), 'Bonjour !');
+    expect(greeting(21, 'user@example.org'), 'Bonsoir !');
+  });
+
   testWidgets('sans session, l\'app s\'ouvre sur la connexion', (tester) async {
     await startApp(tester);
 
+    expect(
+      find.textContaining(RegExp(r'^(Bonjour|Bonsoir) !$')),
+      findsOneWidget,
+    );
     expect(find.text('Connexion'), findsOneWidget);
     expect(find.text('Se connecter'), findsOneWidget);
   });
@@ -199,6 +221,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('On joue ?'), findsOneWidget);
+    expect(find.textContaining(' demo !'), findsOneWidget);
     expect(find.text('2 événements'), findsOneWidget);
     expect(find.text('Foot à 5'), findsOneWidget);
     expect(find.text('8 places restantes'), findsOneWidget);
@@ -282,6 +305,10 @@ void main() {
     expect(find.text('Profil modifié avec succès.'), findsOneWidget);
     expect(backend.requests.last.method, 'PUT');
     expect(backend.requests.last.url.path, '/api/users/me');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.textContaining(' samir !'), findsOneWidget);
+    expect(find.textContaining(' demo !'), findsNothing);
   });
 
   testWidgets(
@@ -321,6 +348,22 @@ void main() {
     await startApp(tester, savedToken: 'jwt-ok');
 
     expect(find.text('On joue ?'), findsOneWidget);
+    expect(find.textContaining(' demo !'), findsOneWidget);
+    expect(find.text('Foot à 5'), findsOneWidget);
+  });
+
+  testWidgets('le profil indisponible ne bloque pas les rencontres', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await startApp(tester, savedToken: 'jwt-ok', profileUnavailable: true);
+
+    expect(
+      find.textContaining(RegExp(r'^(Bonjour|Bonsoir) !$')),
+      findsOneWidget,
+    );
     expect(find.text('Foot à 5'), findsOneWidget);
   });
 
@@ -465,5 +508,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Connexion'), findsOneWidget);
+    expect(find.textContaining(' demo !'), findsNothing);
+    expect(
+      find.textContaining(RegExp(r'^(Bonjour|Bonsoir) !$')),
+      findsOneWidget,
+    );
   });
 }

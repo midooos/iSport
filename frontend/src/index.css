@@ -220,8 +220,7 @@ a {
   font-size: 0.8rem;
   font-weight: 780;
   font-style: normal;
-  text-transform: uppercase;
-  letter-spacing: 0.075em;
+  overflow-wrap: anywhere;
 }
 
 .dashboard__create {
