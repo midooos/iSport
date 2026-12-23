@@ -125,6 +125,33 @@ class EventNotificationTest {
     }
 
     @Test
+    void uneModificationAuxLongueursMaximalesConserveTousLesDetails() throws Exception {
+        String titre = "T".repeat(120);
+        String sport = "S".repeat(50);
+        String lieu = "L".repeat(200);
+        String modification = """
+            {"title":"%s","sport":"%s","date":"%s","time":"19:30","location":"%s","maxParticipants":2147483647}
+            """.formatted(titre, sport, jour, lieu);
+
+        mockMvc.perform(put("/api/events/{id}", event.getId())
+                .header("Authorization", tokenFor(organisateur))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(modification))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title").value(titre));
+
+        notifications(participant)
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].eventTitle").value(titre))
+            .andExpect(jsonPath("$[0].message", containsString(titre)))
+            .andExpect(jsonPath("$[0].message", containsString("nouveau titre")))
+            .andExpect(jsonPath("$[0].message", containsString(sport)))
+            .andExpect(jsonPath("$[0].message", containsString("19:30")))
+            .andExpect(jsonPath("$[0].message", containsString(lieu)))
+            .andExpect(jsonPath("$[0].message", containsString("places : 2147483647")));
+    }
+
+    @Test
     void lesChangementsDePlacesSontIndiques() throws Exception {
         modifier(organisateur, "Stade municipal", 10).andExpect(status().isOk());
 

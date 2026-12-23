@@ -154,7 +154,8 @@ public class EventService {
     private List<String> describeChanges(Event event, CreateEventRequest request, LocalDateTime start) {
         List<String> changes = new ArrayList<>();
         if (!event.getTitle().equals(request.title().trim())) {
-            changes.add("titre : " + request.title().trim());
+            // Le nouveau titre figure déjà dans l'en-tête. Le répéter peut dépasser les 500 caractères.
+            changes.add("nouveau titre");
         }
         if (!event.getSport().equals(request.sport().trim())) {
             changes.add("sport : " + request.sport().trim());
