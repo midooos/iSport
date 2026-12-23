@@ -45,6 +45,7 @@ class FakeBackend {
   final requests = <http.Request>[];
   bool tokenExpired = false;
   bool conflict = false;
+  bool chatExpired = false;
   Map<String, Object?> profile = {
     'id': 1,
     'login': 'demo',
@@ -91,6 +92,10 @@ class FakeBackend {
       }, 201);
     }
     if (request.url.path == '/api/events/1/messages') {
+      if (chatExpired) return jsonResponse({'message': 'Session expirée'}, 401);
+      if (events.first['joined'] != true) {
+        return jsonResponse({'message': 'Accès au chat refusé'}, 403);
+      }
       if (request.method == 'GET') {
         return jsonResponse(messages, 200);
       }
@@ -364,6 +369,60 @@ void main() {
     expect(backend.requests.last.url.hasQuery, isFalse);
     expect(find.text('Foot à 5'), findsOneWidget);
   });
+
+  testWidgets('après un départ, le chat est refusé sans perdre la session', (
+    tester,
+  ) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Football'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quitter'));
+    await tester.pumpAndSettle();
+    expect(backend.requests.last.url.path, '/api/events/1/leave');
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Accès au chat refusé'), findsOneWidget);
+    expect(find.text('Bonjour à tous'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rejoindre'));
+    await tester.pumpAndSettle();
+    expect(backend.requests.last.url.path, '/api/events/1/join');
+    expect(backend.requests.last.headers['Authorization'], 'Bearer jwt-ok');
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bonjour à tous'), findsOneWidget);
+  });
+
+  testWidgets(
+    'session expirée pendant un envoi : retour à la connexion sans accès au chat',
+    (tester) async {
+      await startApp(tester, savedToken: 'jwt-ok');
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Chat').first);
+      await tester.pumpAndSettle();
+      final input = find.byKey(const Key('chat-message'));
+      final send = find.byKey(const Key('chat-send'));
+      final count = backend.requests.length;
+      await tester.enterText(input, '   ');
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(backend.requests, hasLength(count));
+      backend.chatExpired = true;
+      await tester.enterText(input, 'Message non transmis');
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(backend.requests.last.method, 'POST');
+      expect(find.text('Ta session a expiré. Reconnecte-toi.'), findsOneWidget);
+      expect(
+        await const FlutterSecureStorage().read(key: 'isport_token'),
+        isNull,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Connexion'), findsOneWidget);
+      expect(input, findsNothing);
+    },
+  );
 
   testWidgets('ouvrir le chat et envoyer un message', (tester) async {
     await startApp(tester, savedToken: 'jwt-ok');
