@@ -153,6 +153,9 @@ class FakeBackend {
     if (request.url.path == '/api/events/history') {
       return jsonResponse([events.first], 200);
     }
+    if (request.url.path == '/api/users/me/photo') {
+      return http.Response('', 204);
+    }
     if (request.url.path == '/api/users/me') {
       if (profileUnavailable) return jsonResponse({}, 503);
       if (request.method == 'PUT') {

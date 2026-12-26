@@ -173,6 +173,19 @@ Envoyer `{"login":"sami","email":"sami@example.org"}`. Le login est limité à 5
 L'email est enregistré en minuscules. Réponse `200` avec le même objet que GET /api/users/me.
 Les champs invalides donnent `400`, un email ou login déjà pris donne `409`.
 
+### Photo de profil — KAN-116
+
+Les trois opérations utilisent le compte du JWT et renvoient `401` sans authentification.
+L'image est conservée séparément des réponses JSON du profil.
+
+- `PUT /api/users/me/photo` reçoit un champ `photo` en `multipart/form-data`.
+  JPEG ou PNG, 5 Mo, 16 millions de pixels et 8 192 pixels par côté maximum.
+  Le serveur recadre au centre, réduit à 512 × 512 au maximum et renvoie le PNG
+  enregistré (`200`). Un fichier invalide (`400`) ou trop volumineux (`413`)
+  laisse la photo précédente intacte.
+- `GET /api/users/me/photo` renvoie l'image (`200`, `image/png`) ou `204` sans photo.
+- `DELETE /api/users/me/photo` retire la photo et renvoie `204`, même si elle était absente.
+
 ### PUT /api/users/me/password (connecté) — KAN-91
 
 Envoyer `{"currentPassword":"<actuel>","newPassword":"<nouveau>","confirmPassword":"<nouveau>"}`.

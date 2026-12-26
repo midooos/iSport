@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -61,20 +62,63 @@ class ApiClient {
       '$baseUrl$path',
     ).replace(queryParameters: (query == null || query.isEmpty) ? null : query);
 
-    final headers = <String, String>{'Accept': 'application/json'};
-    if (body != null) headers['Content-Type'] = 'application/json';
+    final request = http.Request(method, uri);
+    request.headers['Accept'] = 'application/json';
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
+    return _json(await _transmit(request, deadline: deadline));
+  }
+
+  Future<Uint8List?> requestPhoto(
+    String method,
+    String path, {
+    Uint8List? bytes,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final http.BaseRequest request;
+    if (bytes == null) {
+      request = http.Request(method, uri);
+    } else {
+      request = http.MultipartRequest(method, uri)
+        ..files.add(
+          http.MultipartFile.fromBytes('photo', bytes, filename: 'photo'),
+        );
+    }
+    request.headers['Accept'] = 'image/png, application/json';
+    final response = await _transmit(
+      request,
+      deadline: const Duration(seconds: 30),
+    );
+    if (response.statusCode == 204) return null;
+    final data = response.bodyBytes;
+    if (response.headers['content-type']?.split(';').first != 'image/png' ||
+        data.length < 8 ||
+        data[0] != 137 ||
+        data[1] != 80 ||
+        data[2] != 78 ||
+        data[3] != 71) {
+      throw ApiException('La photo reçue est invalide.');
+    }
+    return data;
+  }
+
+  Future<http.Response> _transmit(
+    http.BaseRequest request, {
+    Duration? deadline,
+  }) async {
     final token = await tokenStorage.read();
     if (token != null && token.isNotEmpty) {
-      headers['Authorization'] = 'Bearer $token';
+      request.headers['Authorization'] = 'Bearer $token';
     }
 
     final http.Response response;
     try {
-      final request = http.Request(method, uri)..headers.addAll(headers);
-      if (body != null) request.body = jsonEncode(body);
-      response = await http.Response.fromStream(
-        await _http.send(request).timeout(deadline ?? timeout),
-      );
+      response = await _http
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(deadline ?? timeout);
     } on TimeoutException {
       throw ApiException('Le serveur met trop de temps à répondre. Réessaie.');
     } on SocketException {
@@ -87,23 +131,22 @@ class ApiClient {
       );
     }
 
-    final text = utf8.decode(response.bodyBytes);
-    dynamic data;
-    if (text.trim().isNotEmpty) {
-      try {
-        data = jsonDecode(text);
-      } on FormatException {
-        data = null;
-      }
-    }
-
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      final data = _json(response);
       final message = data is Map && data['message'] is String
           ? data['message'] as String
           : _defaultMessage(response.statusCode);
       throw ApiException(message, status: response.statusCode);
     }
-    return data;
+    return response;
+  }
+
+  static dynamic _json(http.Response response) {
+    try {
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      return null;
+    }
   }
 
   static String _defaultMessage(int status) {
@@ -116,6 +159,8 @@ class ApiClient {
         return 'La ressource demandée est introuvable.';
       case 409:
         return "Cette action est en conflit avec l'état actuel. Réessaie.";
+      case 413:
+        return 'La photo ne doit pas dépasser 5 Mo.';
       default:
         return status >= 500
             ? 'Le serveur est indisponible (HTTP $status).'

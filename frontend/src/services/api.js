@@ -141,6 +141,28 @@ export async function getMe() {
   return readJsonResponse(response, "Impossible de récupérer le profil");
 }
 
+export async function requestProfilePhoto(method, { file, signal } = {}) {
+  let body;
+  if (file) {
+    body = new FormData();
+    body.append("photo", file);
+  }
+  const response = await requestApi("/api/users/me/photo", {
+    method, body, signal, headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  if (response.status === 204) return null;
+  if (response.status === 413) {
+    throw apiError("La photo ne doit pas dépasser 5 Mo.", 413);
+  }
+  if (!response.ok) {
+    await readJsonResponse(response, "Impossible de traiter la photo.");
+  }
+  if (response.headers.get("Content-Type") !== "image/png") {
+    throw apiError("La photo reçue est invalide.", response.status);
+  }
+  return response.blob();
+}
+
 export async function updateMe({ login, email }) {
   const response = await requestApi("/api/users/me", {
     method: "PUT",

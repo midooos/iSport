@@ -7,6 +7,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.isport.dto.ChangePasswordRequest;
 import com.isport.dto.UpdateProfileRequest;
 import com.isport.entity.User;
+import com.isport.entity.ProfilePhoto;
+import com.isport.repository.ProfilePhotoRepository;
+import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,10 +25,32 @@ public class UserService {
     private final UserRepository userRepository;
 
     private final PasswordEncoder passwordEncoder;
+    private final ProfilePhotoRepository photos;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       ProfilePhotoRepository photos) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.photos = photos;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<byte[]> getPhoto(Long userId) {
+        return photos.findById(userId).map(ProfilePhoto::getImage);
+    }
+
+    @Transactional
+    public void savePhoto(Long userId, byte[] image) {
+        User owner = lockUser(userId);
+        photos.findById(userId).ifPresentOrElse(
+            photo -> photo.replace(image),
+            () -> photos.save(new ProfilePhoto(owner, image)));
+    }
+
+    @Transactional
+    public void deletePhoto(Long userId) {
+        lockUser(userId);
+        photos.deleteById(userId);
     }
 
     private User lockUser(Long userId) {

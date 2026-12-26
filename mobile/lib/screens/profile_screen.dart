@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../app.dart';
+import '../widgets/profile_photo.dart';
 
 enum _ProfileStatus { loading, ready, error }
 
@@ -172,33 +173,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: AppColors.gold,
-                              radius: 25,
-                              child: Text(
-                                _savedLogin.isEmpty
-                                    ? ''
-                                    : _savedLogin.characters.first
-                                          .toUpperCase(),
-                                style: heading(22),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('Mon compte', style: heading(21)),
-                                  const Text(
-                                    'Tes informations personnelles',
-                                    style: TextStyle(color: AppColors.inkSoft),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                        ProfilePhoto(
+                          login: _savedLogin,
+                          service: Services.of(context).profile,
+                          onUnauthorized: _sessionExpired,
                         ),
                         const SizedBox(height: 14),
                         const Divider(),
