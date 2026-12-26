@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../api/api_client.dart';
 import '../models/user.dart';
 
@@ -5,6 +7,25 @@ class ProfileService {
   ProfileService(this._api);
 
   final ApiClient _api;
+
+  static const photoLimit = 5 * 1024 * 1024;
+  static const _photoPath = '/api/users/me/photo';
+
+  Future<Uint8List?> fetchPhoto() => _api.requestPhoto('GET', _photoPath);
+
+  Future<Uint8List> savePhoto(Uint8List bytes) async {
+    if (bytes.length > photoLimit) {
+      throw ApiException('La photo ne doit pas dépasser 5 Mo.');
+    }
+    if (bytes.isEmpty) throw ApiException('Le fichier est vide.');
+    final photo = await _api.requestPhoto('PUT', _photoPath, bytes: bytes);
+    if (photo == null) throw ApiException('La photo reçue est invalide.');
+    return photo;
+  }
+
+  Future<void> deletePhoto() async {
+    await _api.requestPhoto('DELETE', _photoPath);
+  }
 
   Future<User> fetch() async {
     final data = await _api.get('/api/users/me');

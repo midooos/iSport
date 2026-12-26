@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
+import { ProfileAvatar, PhotoEditor } from "../components/ProfilePhoto.jsx";
 import Input from "../components/Input.jsx";
 import { useAuth } from "../context/useAuth.js";
 import {
@@ -15,26 +16,9 @@ import {
 } from "../utils/validation.js";
 import { getAssistantData } from "../services/assistantApi.js";
 
-const AVATARS = [
-  { id: "football", label: "Football", emoji: "⚽" },
-  { id: "basketball", label: "Basketball", emoji: "🏀" },
-  { id: "tennis", label: "Tennis", emoji: "🎾" },
-  { id: "volleyball", label: "Volleyball", emoji: "🏐" },
-  { id: "running", label: "Course", emoji: "🏃" },
-  { id: "strength", label: "Musculation", emoji: "🏋️" },
-];
-
-function readAvatar(userId) {
-  const savedAvatar = localStorage.getItem(`isport:avatar:${userId}`);
-  return AVATARS.some((avatar) => avatar.id === savedAvatar)
-    ? savedAvatar
-    : AVATARS[0].id;
-}
-
 export default function Profile() {
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
-  const [selectedAvatar, setSelectedAvatar] = useState(() => readAvatar(user.id));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [profileValues, setProfileValues] = useState({
@@ -55,12 +39,6 @@ export default function Profile() {
   const [passwordNotice, setPasswordNotice] = useState("");
   const [passwordPending, setPasswordPending] = useState(false);
   const [stats, setStats] = useState(null);
-  const avatar = AVATARS.find((option) => option.id === selectedAvatar) ?? AVATARS[0];
-
-  const handleAvatarChange = (avatarId) => {
-    localStorage.setItem(`isport:avatar:${user.id}`, avatarId);
-    setSelectedAvatar(avatarId);
-  };
 
   useEffect(() => {
     let ignore = false;
@@ -175,9 +153,7 @@ export default function Profile() {
         {loadError && <p className="field__error" role="alert">{loadError}</p>}
 
         <div className="profile__header">
-          <span className="profile__avatar" aria-hidden="true">
-            {avatar.emoji}
-          </span>
+          <ProfileAvatar />
           <div>
             <h2 className="profile__title">Mon compte</h2>
             <p className="profile__subtitle">Tes informations personnelles</p>
@@ -219,24 +195,7 @@ export default function Profile() {
           </Link>
         </section>
 
-        <div className="profile__avatar-picker">
-          <h3>Choisis ton avatar</h3>
-          <p>Ton choix est enregistré dans ce navigateur.</p>
-          <div className="profile__avatar-options" role="group" aria-label="Choisir un avatar">
-            {AVATARS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                className="profile__avatar-option"
-                aria-label={option.label}
-                aria-pressed={selectedAvatar === option.id}
-                onClick={() => handleAvatarChange(option.id)}
-              >
-                <span aria-hidden="true">{option.emoji}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        <PhotoEditor onUnauthorized={handleUnauthorized} />
 
         <section className="profile__section">
           <h3>Modifier mes informations</h3>

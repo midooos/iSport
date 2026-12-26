@@ -1,6 +1,13 @@
 package com.isport.controller;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import com.isport.service.ProfileImage;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,6 +35,32 @@ public class UserController {
     public UserController(UserService userService, EventService eventService) {
         this.userService = userService;
         this.eventService = eventService;
+    }
+
+    @GetMapping("/me/photo")
+    public ResponseEntity<byte[]> photo(@AuthenticationPrincipal Long userId) {
+        return userService.getPhoto(userId)
+            .map(this::imageResponse)
+            .orElseGet(() -> ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build());
+    }
+
+    @PutMapping(value = "/me/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<byte[]> updatePhoto(@AuthenticationPrincipal Long userId,
+                                              @RequestParam("photo") MultipartFile file) {
+        byte[] image = ProfileImage.normalize(file);
+        userService.savePhoto(userId, image);
+        return imageResponse(image);
+    }
+
+    private ResponseEntity<byte[]> imageResponse(byte[] image) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .contentType(MediaType.IMAGE_PNG).body(image);
+    }
+
+    @DeleteMapping("/me/photo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePhoto(@AuthenticationPrincipal Long userId) {
+        userService.deletePhoto(userId);
     }
 
     @PutMapping("/me")

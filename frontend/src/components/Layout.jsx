@@ -4,6 +4,7 @@ import { Outlet, useMatch } from "react-router-dom";
 import PublicHome from "../pages/PublicHome.jsx";
 import AuthLayout from "./AuthLayout.jsx";
 import Navbar from "./Navbar.jsx";
+import { ProfilePhotoProvider } from "./ProfilePhoto.jsx";
 import AssistantChat from "./assistant/AssistantChat.jsx";
 import { useAuth } from "../context/useAuth.js";
 
@@ -17,7 +18,7 @@ function Layout() {
     if (!user && (login || register)) return <AuthLayout />;
 
     return (
-        <div>
+        <ProfilePhotoProvider key={user?.id} active={Boolean(user)}>
 
             <a className="skip-link" href="#contenu">
                 Aller au contenu
@@ -30,7 +31,7 @@ function Layout() {
             </main>
             {user && <AssistantChat key={user.id} />}
 
-        </div>
+        </ProfilePhotoProvider>
     );
 }
 
