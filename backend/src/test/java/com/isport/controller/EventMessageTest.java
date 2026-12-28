@@ -181,6 +181,7 @@ class EventMessageTest {
                 .header("Authorization", participantToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].eventId").value(event.getId()))
+            .andExpect(jsonPath("$[0].eventTitle").value(event.getTitle()))
             .andExpect(jsonPath("$[0].unreadCount").value(1));
 
         mockMvc.perform(get("/api/events/{id}/messages", event.getId())

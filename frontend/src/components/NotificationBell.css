@@ -1,0 +1,87 @@
+.notice-bell, .notice-panel button {
+  background: transparent;
+  font: inherit;
+  border: 0;
+  color: var(--court);
+  cursor: pointer;
+}
+.notice-bell {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.notice-bell:hover { background: var(--turf-bg); }
+.notice-bell span {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  border: 2px solid var(--chalk);
+  border-radius: 2rem;
+  background: #be2e29;
+  color: white;
+  font: 800 0.7rem/1.05rem var(--font-body);
+  min-width: 1.3rem;
+  padding: 0 4px;
+}
+.notice-panel {
+  width: min(29rem, 94vw);
+  max-height: 85dvh;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--chalk);
+  padding: 0;
+  color: var(--ink);
+  box-shadow: 0 1rem 4rem #05251c44;
+  font-size: 0.94rem;
+  font-weight: 450;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.notice-panel::backdrop { background: #05251c77; }
+.notice-panel__header, .notice-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.notice-panel__header {
+  position: sticky;
+  top: 0;
+  background: var(--chalk);
+  padding: .75rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.notice-panel h2 { font: italic 900 1.45rem var(--heading); margin: 0; }
+.notice-panel h3 { font: 800 1rem var(--font-body); margin: 1rem 0 .3rem; }
+.notice-panel__body { padding: 0 1.25rem 1.25rem; }
+.notice-panel button { font-weight: 700; padding: .48rem 0; text-align: left; font-size: .86rem; }
+.notice-panel button:hover { text-decoration: underline; }
+.notice-panel button:disabled { opacity: .55; }
+.notice-panel__header button { font: 1.75rem/1 var(--font-body); padding: .25rem .6rem; }
+.notice-item {
+  display: grid;
+  gap: .2rem;
+  padding: .85rem;
+  margin-top: .6rem;
+  border-radius: .75rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.notice-item--new { background: var(--turf-bg); border-left: 4px solid var(--court); }
+.notice-item p { margin: .2rem 0 0; }
+.notice-item time, .notice-item span { color: var(--ink-soft); font-size: .83rem; }
+@media (max-width: 540px) {
+  .navbar__auth:has(.notice-bell) .navbar__profile-link span:last-child {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 380px) {
+  .navbar__auth:has(.notice-bell) { gap: .2rem; }
+  .navbar__auth:has(.notice-bell) .btn { padding-inline: .5rem; }
+}

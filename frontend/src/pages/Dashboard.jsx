@@ -6,12 +6,12 @@ import Input from "../components/Input.jsx";
 import Button from "../components/Button.jsx";
 import Welcome from "../components/Welcome.jsx";
 import { useAuth } from "../context/useAuth.js";
+import { useNotifications } from "../context/useNotifications.js";
 
 
 
 
 import {
-    fetchUnreadMessageCounts,
     fetchUpcomingEvents,
     joinEvent,
     leaveEvent
@@ -248,9 +248,7 @@ function Dashboard() {
     // Message d'erreur
     const [actionError, setActionError] = useState("");
 
-    // Compteur de messages non lus, actualisé pendant que le dashboard reste ouvert.
-    const [unreadCounts, setUnreadCounts] = useState({});
-    const [notificationError, setNotificationError] = useState("");
+    const { counts: unreadCounts, refresh: refreshNotifications } = useNotifications();
 
 
     // ======================================
@@ -317,48 +315,6 @@ function Dashboard() {
         };
 
     }, [sport, user, logout, navigate, revision]);
-
-    useEffect(function() {
-        if (!user) {
-            return;
-        }
-
-        let ignore = false;
-
-        async function loadUnreadCounts() {
-            try {
-                const counts = await fetchUnreadMessageCounts();
-                if (ignore) return;
-
-                const nextCounts = {};
-                counts.forEach(function(item) {
-                    nextCounts[item.eventId] = item.unreadCount;
-                });
-                setUnreadCounts(nextCounts);
-                setNotificationError("");
-            }
-            catch (error) {
-                if (ignore) return;
-                if (error.status === 401) {
-                    logout();
-                    navigate("/login", {
-                        replace: true,
-                        state: { message: "Ta session a expiré. Reconnecte-toi." }
-                    });
-                    return;
-                }
-                setNotificationError(error.message);
-            }
-        }
-
-        loadUnreadCounts();
-        const interval = window.setInterval(loadUnreadCounts, 30000);
-
-        return function() {
-            ignore = true;
-            window.clearInterval(interval);
-        };
-    }, [user, logout, navigate]);
 
 
     const normalizedLocation = normalizeSearch(locationFilter.trim());
@@ -431,6 +387,7 @@ function Dashboard() {
             const updatedEvent = await action(id);
 
             replaceEvent(updatedEvent);
+            refreshNotifications();
 
         }
         catch (error) {
@@ -580,12 +537,6 @@ function Dashboard() {
                     {actionError}
                 </p>
 
-            )}
-
-            {notificationError !== "" && (
-                <p className="field__error action-error" role="alert">
-                    {notificationError}
-                </p>
             )}
 
 

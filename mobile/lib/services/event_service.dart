@@ -1,6 +1,7 @@
 import '../api/api_client.dart';
 import '../models/event.dart';
 import '../models/event_message.dart';
+import 'notification_service.dart';
 
 /// Sports proposés, les mêmes que sur le site (frontend/src/utils/sports.js).
 const List<String> sports = [
@@ -17,6 +18,7 @@ class EventService {
   EventService(this._api);
 
   final ApiClient _api;
+  late final notifications = NotificationService(_api);
 
   Future<List<PublicEvent>> publicEvents(String? sport) async {
     final data = await _api.get('/api/public/events', query: {'sport': ?sport});

@@ -7,6 +7,7 @@ import '../models/user.dart';
 import '../services/event_service.dart';
 import '../widgets/event_card.dart';
 import '../widgets/assistant.dart';
+import '../widgets/notification_bell.dart';
 import '../widgets/welcome_text.dart';
 
 enum _Status { loading, ready, error }
@@ -183,6 +184,10 @@ class _EventsScreenState extends State<EventsScreen> {
       appBar: AppBar(
         title: const Wordmark(),
         actions: [
+          NotificationBell(
+            expired: _sessionExpired,
+            refreshEvents: () => _load(showSpinner: false),
+          ),
           IconButton(
             tooltip: 'Historique et statistiques',
             icon: const Icon(Icons.history),

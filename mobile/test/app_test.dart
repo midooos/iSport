@@ -47,6 +47,8 @@ class FakeBackend {
   bool tokenExpired = false;
   bool profileUnavailable = false;
   bool conflict = false;
+  int unreadMessages = 0;
+  final alerts = <Map<String, Object?>>[];
   Map<String, Object?> profile = {
     'id': 1,
     'login': 'demo',
@@ -67,6 +69,36 @@ class FakeBackend {
 
   Future<http.Response> handle(http.Request request) async {
     requests.add(request);
+    if (request.url.path == '/api/events/messages/unread') {
+      return jsonResponse([
+        if (unreadMessages > 0)
+          {
+            'eventId': 1,
+            'eventTitle': 'Foot à 5',
+            'unreadCount': unreadMessages,
+          },
+      ], 200);
+    }
+    if (request.url.path == '/api/notifications/unread-count') {
+      return jsonResponse({
+        'unread': alerts.where((a) => a['read'] == false).length,
+      }, 200);
+    }
+    if (request.url.path == '/api/notifications') {
+      return jsonResponse(alerts, 200);
+    }
+    if (request.method == 'POST' &&
+        request.url.path == '/api/notifications/read-all') {
+      for (final alert in alerts) {
+        alert['read'] = true;
+      }
+      return http.Response('', 204);
+    }
+    if (request.method == 'POST' &&
+        request.url.path == '/api/notifications/5/read') {
+      alerts.first['read'] = true;
+      return jsonResponse(alerts.first, 200);
+    }
     if (request.url.path == '/api/public/events') {
       if (request.url.queryParameters['sport'] == 'Basketball') {
         return jsonResponse([], 200);
@@ -139,6 +171,7 @@ class FakeBackend {
     }
     if (request.url.path == '/api/events/1/messages') {
       if (request.method == 'GET') {
+        unreadMessages = 0;
         return jsonResponse(messages, 200);
       }
       final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -229,6 +262,62 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'cloche : messages, changements et annulations ont des lectures distinctes',
+    (tester) async {
+      tester.view.physicalSize = const Size(340, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await startApp(tester, savedToken: 'jwt-ok');
+      backend.unreadMessages = 2;
+      for (final cancelled in [false, true]) {
+        backend.alerts.add({
+          'id': cancelled ? 6 : 5,
+          'type': cancelled ? 'CANCELLED' : 'UPDATED',
+          'message': cancelled ? 'Match annulé' : 'Rendez-vous à 19h',
+          'createdAt': '2026-12-04T15:30:00',
+          'read': false,
+        });
+      }
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byTooltip('Notifications'),
+          matching: find.text('4'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Notifications'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 nouveaux messages'), findsOneWidget);
+      expect(find.text('Rendez-vous à 19h'), findsOneWidget);
+      expect(find.text('Rencontre annulée'), findsOneWidget);
+      expect(backend.unreadMessages, 2);
+      await tester.tap(find.text('Marquer comme lue').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Marquer comme lue'), findsOneWidget);
+      await tester.tap(find.text('Marquer toutes les alertes comme lues'));
+      await tester.pumpAndSettle();
+      expect(find.text('Marquer comme lue'), findsNothing);
+      expect(backend.unreadMessages, 2);
+      await tester.tap(find.text('2 nouveaux messages'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bonjour à tous'), findsOneWidget);
+      expect(backend.unreadMessages, 0);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Notifications'), findsOneWidget);
+      expect(find.text('2 nouveaux messages'), findsNothing);
+      await tester.tap(find.byTooltip('Notifications'));
+      await tester.pumpAndSettle();
+      expect(find.text('Messages non lus'), findsNothing);
+      expect(find.text('Rencontre annulée'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test('la salutation dépend de l’heure locale et du pseudo disponible', () {
     for (final hour in [0, 4, 18, 23]) {
@@ -482,11 +571,15 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Lac 2');
     await tester.tap(find.text('Rechercher'));
     await tester.pumpAndSettle();
-    expect(backend.requests.last.url.queryParameters['location'], 'Lac 2');
+    // Au retour du dialogue, la cloche interroge aussi ses compteurs.
+    Uri lastSearch() => backend.requests
+        .lastWhere((request) => request.url.path == '/api/events')
+        .url;
+    expect(lastSearch().queryParameters['location'], 'Lac 2');
     expect(find.text('Aucune rencontre pour ces filtres.'), findsOneWidget);
     await tester.tap(find.text('Effacer les filtres'));
     await tester.pumpAndSettle();
-    expect(backend.requests.last.url.hasQuery, isFalse);
+    expect(lastSearch().hasQuery, isFalse);
     expect(find.text('Foot à 5'), findsOneWidget);
   });
 

@@ -16,7 +16,7 @@ public interface EventMessageRepository extends JpaRepository<EventMessage, Long
     List<EventMessage> findByEventIdOrderByCreatedAtAscIdAsc(Long eventId);
 
     @Query(value = """
-        select m.event_id as event_id, count(m.id) as unread_count
+        select m.event_id as event_id, e.title as event_title, count(m.id) as unread_count
         from event_messages m
         join events e on e.id = m.event_id and e.cancelled_at is null
         left join event_message_reads r
@@ -35,7 +35,8 @@ public interface EventMessageRepository extends JpaRepository<EventMessage, Long
               where p.event_id = m.event_id and p.user_id = :userId
             )
           )
-        group by m.event_id
+        group by m.event_id, e.title
+        order by max(m.created_at) desc, m.event_id desc
         """, nativeQuery = true)
     List<UnreadCountProjection> countUnreadByUser(@Param("userId") Long userId);
 }
