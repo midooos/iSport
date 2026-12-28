@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
 import { useAuth } from "../context/useAuth.js";
+import { useNotifications } from "../context/useNotifications.js";
 import {
     fetchEventMessages,
     postEventMessage
@@ -19,9 +20,14 @@ function formatSentAt(sentAt) {
 
 export default function EventChat() {
     const { id } = useParams();
+    return <ChatThread key={id} id={id} />;
+}
+
+function ChatThread({ id }) {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, logout } = useAuth();
+    const { refresh: refreshNotifications } = useNotifications();
     const [messages, setMessages] = useState([]);
     const [draft, setDraft] = useState("");
     const [loading, setLoading] = useState(true);
@@ -41,6 +47,7 @@ export default function EventChat() {
                 const data = await fetchEventMessages(id);
                 if (!ignore) {
                     setMessages(data);
+                    refreshNotifications();
                 }
             }
             catch (requestError) {
@@ -68,7 +75,7 @@ export default function EventChat() {
         return function() {
             ignore = true;
         };
-    }, [id, revision, logout, navigate]);
+    }, [id, revision, logout, navigate, location.key, refreshNotifications]);
 
     function refresh() {
         setRevision(value => value + 1);

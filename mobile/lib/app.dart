@@ -109,10 +109,11 @@ class IsportApp extends StatelessWidget {
         },
         onGenerateRoute: (settings) {
           if (settings.name == AppRoutes.chat && settings.arguments is Event) {
+            final event = settings.arguments as Event;
             return MaterialPageRoute<void>(
               settings: settings,
               builder: (_) =>
-                  EventChatScreen(event: settings.arguments as Event),
+                  EventChatScreen(eventId: event.id, title: event.title),
             );
           }
           return null;

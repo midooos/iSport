@@ -1,4 +1,4 @@
 package com.isport.dto;
 
-public record UnreadMessageCount(Long eventId, long unreadCount) {
+public record UnreadMessageCount(Long eventId, String eventTitle, long unreadCount) {
 }

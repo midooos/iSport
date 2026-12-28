@@ -298,11 +298,32 @@ et renvoie `201` avec le message créé. Le texte ne peut pas être vide ni dép
 
 **GET /api/events/messages/unread** renvoie les compteurs de messages non lus
 pour les événements auxquels l'utilisateur connecté participe ou qu'il organise.
-Chaque ligne contient `eventId` et `unreadCount`.
+Chaque ligne donne le titre de la rencontre et le nombre de messages non lus.
+Les discussions sont triées du dernier message non lu au plus ancien.
 
 ```json
-[{"eventId":12,"unreadCount":3}]
+[{"eventId":12,"eventTitle":"Foot à 5","unreadCount":3}]
 ```
 
 Les messages envoyés par l'utilisateur connecté ne sont pas comptés. Ouvrir
 **GET /api/events/{id}/messages** marque les messages de cet événement comme lus.
+
+### Notifications de modification et d’annulation — KAN-115
+
+Ces routes nécessitent le JWT du destinataire. Une modification ou une annulation
+avertit les inscrits, sauf l’organisateur. La consultation de la liste ne change
+pas l’état de lecture. Le titre reste disponible après une annulation.
+
+- `GET /api/notifications` retourne les alertes de la plus récente à la plus ancienne.
+- `GET /api/notifications/unread-count` retourne par exemple `{"unread":1}`.
+- `POST /api/notifications/{id}/read` renvoie l’alerte lue ou `404` si elle est absente
+  ou appartient à un autre compte.
+- `POST /api/notifications/read-all` marque les alertes d’événements comme lues
+  et retourne `204`. Les messages restent non lus jusqu’à l’ouverture du chat.
+
+```json
+[{"id":5,"eventId":12,"eventTitle":"Foot à 5","type":"UPDATED","message":"Nouvelle heure : 19:00","createdAt":"2026-12-04T15:00:00","read":false}]
+```
+
+Le type vaut `UPDATED` ou `CANCELLED`. La cloche additionne les alertes non lues
+et les messages non lus, avec actualisation périodique dans l’application.

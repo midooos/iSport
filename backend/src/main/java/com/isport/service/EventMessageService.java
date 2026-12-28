@@ -73,7 +73,7 @@ public class EventMessageService {
         userRepository.findById(currentUserId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
         return messageRepository.countUnreadByUser(currentUserId).stream()
-            .map(row -> new UnreadMessageCount(row.getEventId(), row.getUnreadCount()))
+            .map(row -> new UnreadMessageCount(row.getEventId(), row.getEventTitle(), row.getUnreadCount()))
             .toList();
     }
 

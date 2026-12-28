@@ -2,6 +2,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth.js";
 import Button from "./Button.jsx";
+import NotificationBell from "./NotificationBell.jsx";
 import { Wordmark } from "./PublicHeader.jsx";
 import { ProfileAvatar } from "./ProfilePhoto.jsx";
 
@@ -35,6 +36,7 @@ export default function Navbar() {
         <div className="navbar__auth">
           {user ? (
             <>
+              <NotificationBell />
               <NavLink to="/profile" className="navbar__profile-link" title="Mon profil">
                 <ProfileAvatar />
                 <span>{user.login}</span>

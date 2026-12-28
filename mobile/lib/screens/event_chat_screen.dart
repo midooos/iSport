@@ -2,15 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../app.dart';
-import '../models/event.dart';
 import '../models/event_message.dart';
 
 enum _ChatStatus { loading, ready, error }
 
 class EventChatScreen extends StatefulWidget {
-  const EventChatScreen({super.key, required this.event});
+  const EventChatScreen({super.key, required this.eventId, required this.title});
 
-  final Event event;
+  final int eventId;
+  final String title;
 
   @override
   State<EventChatScreen> createState() => _EventChatScreenState();
@@ -58,7 +58,7 @@ class _EventChatScreenState extends State<EventChatScreen> {
     });
     try {
       final messages = await Services.of(context).events
-          .fetchMessages(widget.event.id);
+          .fetchMessages(widget.eventId);
       if (!mounted) return;
       setState(() {
         _messages = messages;
@@ -95,7 +95,7 @@ class _EventChatScreenState extends State<EventChatScreen> {
     setState(() => _sending = true);
     try {
       final message = await Services.of(context).events
-          .postMessage(widget.event.id, content);
+          .postMessage(widget.eventId, content);
       if (!mounted) return;
       setState(() {
         _messages = [..._messages, message];
@@ -136,14 +136,14 @@ class _EventChatScreenState extends State<EventChatScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
                 child: SportBanner(
-                  title: widget.event.title,
+                  title: widget.title,
                   eyebrow: 'Coordination du match',
                   compact: true,
                 ),
               )
             else
               Text(
-                widget.event.title,
+                widget.title,
                 style: heading(18),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

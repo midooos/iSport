@@ -4,5 +4,7 @@ public interface UnreadCountProjection {
 
     Long getEventId();
 
+    String getEventTitle();
+
     long getUnreadCount();
 }
