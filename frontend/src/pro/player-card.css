@@ -1,0 +1,310 @@
+.player-profile .pilot-tabs {
+  scroll-margin-top: 7.4rem;
+}
+.player-profile .passport {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.6rem 1.6rem 0 0;
+  padding: clamp(1.2rem, 4vw, 2.5rem);
+  color: #fff;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 33%;
+  gap: 1.2rem;
+  background:
+    radial-gradient(ellipse at 85% 10%, #268067 0%, transparent 52%),
+    linear-gradient(125deg, #052c26 6%, #094737 68%, #072c27);
+}
+.passport-court {
+  position: absolute;
+  right: -10%;
+  height: 150%;
+  width: 72%;
+  color: #bfead23b;
+  z-index: -1;
+  pointer-events: none;
+}
+.passport-id {
+  display: grid;
+  gap: 1.05rem;
+  justify-items: start;
+  min-width: 0;
+}
+.passport-top {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  max-width: 100%;
+}
+.passport-top > div {
+  min-width: 0;
+}
+.passport-top .profile__avatar {
+  flex: none;
+  height: clamp(4.5rem, 8vw, 6.2rem);
+  width: clamp(4.5rem, 8vw, 6.2rem);
+  border: 3px solid #fff;
+  background: #fcce52;
+  color: #10372c;
+  box-shadow: 0 0 0 5px #ffffff22;
+  font-size: 2rem;
+}
+.passport small,
+.next-match small {
+  font: bold 0.72rem var(--heading);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #ffda74;
+}
+.player-profile .passport h1 {
+  font: italic 900 clamp(2rem, 5vw, 3.6rem)/1.04 var(--heading);
+  margin: 0.28rem 0;
+  color: #fff;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+}
+.passport-check {
+  font-weight: 650;
+  font-size: 0.82rem;
+  color: #c2fadd;
+}
+.passport-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  max-width: 100%;
+}
+.passport-tags span {
+  font-size: 0.85rem;
+  line-height: 1.35;
+  font-weight: 600;
+  padding: 0.35rem 0.77rem;
+  background: #ffffff16;
+  border: 1px solid #ffffff36;
+  border-radius: 2rem;
+  max-width: 100%;
+}
+.passport-tags span:first-child {
+  background: #ffd058;
+  color: #0b352a;
+  border-color: transparent;
+  font-weight: 800;
+}
+.passport-id p {
+  line-height: 1.5;
+  color: #e4f2e9;
+  max-width: 44ch;
+  font-size: 1rem;
+  margin: 0;
+  white-space: pre-line;
+}
+.passport-edit,
+.passport-ball {
+  color: white;
+  font: inherit;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.passport-edit {
+  font-weight: 700;
+  font-size: 0.9rem;
+  min-height: 2rem;
+  text-decoration: underline;
+  text-underline-offset: 0.35rem;
+  text-align: left;
+}
+.passport-edit span {
+  margin-left: 0.2rem;
+}
+.passport button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+.passport-ball {
+  justify-self: center;
+  position: relative;
+  width: 78%;
+  max-width: 12rem;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.8rem;
+}
+.passport-ball canvas {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0.5rem 1.1rem 0.65rem #031d1a77);
+  transition: transform 0.32s ease;
+}
+.passport-ball span {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: #062e26c4;
+  padding: 0.32rem 0.75rem;
+  border-radius: 1rem;
+  z-index: 1;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .passport-ball:hover canvas {
+    transform: translateY(-0.45rem) rotate(9deg);
+  }
+}
+.passport-strip {
+  background: #fff;
+  border: 1px solid #dce6df;
+  border-top: 0;
+  border-radius: 0 0 1.5rem 1.5rem;
+  padding: 1.2rem clamp(1rem, 4vw, 2.5rem);
+  display: flex;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+.passport-strip div {
+  display: grid;
+  gap: 0.2rem;
+}
+.passport-strip span {
+  font-size: 0.8rem;
+  color: #52665c;
+}
+.passport-strip b {
+  font-size: 0.95rem;
+}
+.player-profile .next-match {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  color: #073c30;
+  text-decoration: none;
+  background: linear-gradient(110deg, #fff4ce, #fff9ee);
+  border-radius: 1rem;
+  padding: 1.25rem;
+}
+.next-match small {
+  color: #6b5019;
+}
+.next-match h2 {
+  margin: 0.4rem 0;
+}
+.next-match b {
+  flex: none;
+  border-radius: 50%;
+  background: #10392f;
+  color: white;
+  width: 2.7rem;
+  height: 2.7rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+}
+.next-match:hover b {
+  background: #177853;
+}
+.player-profile .profile__stat dd {
+  order: -1;
+  font: italic 900 2rem var(--heading);
+  letter-spacing: -0.06em;
+}
+.player-profile .profile__stat dt {
+  font-size: 0.92rem;
+}
+.account-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.account-line button {
+  border: 0;
+  background: none;
+  color: #135340;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 0;
+}
+@media (max-width: 650px) {
+  .player-profile .passport {
+    grid-template-columns: minmax(0, 1fr) 24%;
+    gap: 0.5rem;
+    padding: 1.5rem 1.1rem;
+  }
+  .passport-top {
+    display: grid;
+    gap: 0.85rem;
+  }
+  .passport-top .profile__avatar {
+    width: 3.9rem;
+    height: 3.9rem;
+  }
+  .passport-ball {
+    width: 114%;
+    align-self: start;
+    margin-top: 1rem;
+    justify-self: end;
+  }
+  .passport-ball span {
+    font-size: 0.68rem;
+    padding: 0.35rem 0.45rem;
+  }
+  .passport-court {
+    right: -27%;
+    width: 106%;
+    height: 120%;
+  }
+  .passport-strip {
+    padding: 1rem;
+    gap: 0.6rem;
+  }
+  .passport-id {
+    gap: 0.8rem;
+  }
+  .passport-id p,
+  .passport-edit {
+    width: 125%;
+    max-width: 125%;
+  }
+  .passport-tags {
+    width: 125%;
+    max-width: 125%;
+  }
+  .passport-top small {
+    font-size: 0.63rem;
+  }
+  .player-profile .profile__stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+  .player-profile .profile__stat {
+    padding: 0.68rem 0.15rem;
+    align-content: start;
+  }
+  .player-profile .profile__stat dt {
+    font-size: clamp(0.64rem, 3vw, 0.82rem);
+    line-height: 1.3;
+  }
+  .player-profile .profile__stat dd {
+    font-size: 1.58rem;
+  }
+  .player-profile .next-match {
+    gap: 0.55rem;
+    padding: 1rem;
+  }
+  .next-match b {
+    width: 2rem;
+    height: 2rem;
+  }
+}

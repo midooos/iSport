@@ -1,3 +1,5 @@
+import { GoogleButton } from "../pro/Identity";
+import { useOptions } from "../pro/useIdentity";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Input from "../components/Input.jsx";
@@ -10,6 +12,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
+  const options = useOptions();
   const [values, setValues] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
@@ -68,6 +71,7 @@ export default function Login() {
           {loading ? "Connexion…" : "Se connecter"}
         </Button>
       </form>
+      <GoogleButton options={options}/>
 
       <p className="auth-switch">
         Pas encore de compte ? <Link to="/register">S'inscrire</Link>

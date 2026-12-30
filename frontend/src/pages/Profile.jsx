@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
-import { ProfileAvatar, PhotoEditor } from "../components/ProfilePhoto.jsx";
+import { PlayerCard, NextMatch } from "../pro/PlayerCard";
+import { Verification } from "../pro/Identity";
+import { useOptions } from "../pro/useIdentity";
+import { call } from "../pro/api";
+import { PhotoEditor } from "../components/ProfilePhoto.jsx";
 import Input from "../components/Input.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { changePassword, getMe, updateMe } from "../services/api.js";
@@ -16,10 +20,35 @@ import { Tabs } from "../pro/Common";
 import { Preferences } from "../pro/Players";
 export default function Profile() {
   const [tab, setTab] = useState(
-    window.location.hash === "#sport" ? "Profil sportif" : "Vue d’ensemble",
+    window.location.hash === "#verify"
+      ? "Compte et sécurité"
+      : window.location.hash === "#sport"
+        ? "Profil sportif"
+        : "Vue d’ensemble",
   );
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
+  function openTab(label) {
+    setTab(label);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".player-profile .pilot-tabs")
+        ?.scrollIntoView({ block: "start" }),
+    );
+  }
+  const [identity, setIdentity] = useState(null);
+  const options = useOptions();
+  useEffect(() => {
+    let active = true;
+    call("identity")
+      .then((value) => {
+        if (active) setIdentity(value);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user.id, user.email]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [profileValues, setProfileValues] = useState({
@@ -144,14 +173,11 @@ export default function Profile() {
 
   return (
     <div className="player-profile">
-      <header className="player-cover">
-        <ProfileAvatar />
-        <div>
-          <small>Mon espace</small>
-          <h1>{user.login}</h1>
-          <p>{user.role === "admin" ? "Administrateur" : "Membre iSport"}</p>
-        </div>
-      </header>
+      <PlayerCard
+        user={user}
+        identity={identity}
+        edit={() => openTab("Profil sportif")}
+      />
       <Tabs
         labels={[
           "Vue d’ensemble",
@@ -171,35 +197,37 @@ export default function Profile() {
         )}
         {tab === "Vue d’ensemble" && (
           <>
-            <dl className="profile__details">
-              <div className="profile__item">
-                <dt>Nom d'utilisateur</dt>
-                <dd>{user.login}</dd>
-              </div>
-              <div className="profile__item">
-                <dt>Email</dt>
-                <dd>{user.email}</dd>
-              </div>
-            </dl>
+            <NextMatch uid={user.id} />
+            <div className="account-line">
+              <span>{user.email}</span>
+              <button
+                type="button"
+                onClick={() => openTab("Compte et sécurité")}
+              >
+                {identity && !identity.emailVerified && options?.emailCodes
+                  ? "Vérifier mon adresse"
+                  : "Gérer mon compte"}
+              </button>
+            </div>
 
             <section
               className="profile__activity"
               aria-labelledby="activity-title"
             >
-              <h3 id="activity-title">Mon activité</h3>
+              <h3 id="activity-title">Mon activité · Événements</h3>
               {loading && <p role="status">Chargement des statistiques...</p>}
               {stats && (
                 <dl className="profile__stats">
                   <div className="profile__stat">
-                    <dt>Événements rejoints</dt>
+                    <dt>Rejoints</dt>
                     <dd>{stats.joined}</dd>
                   </div>
                   <div className="profile__stat">
-                    <dt>Événements créés</dt>
+                    <dt>Créés</dt>
                     <dd>{stats.created}</dd>
                   </div>
                   <div className="profile__stat">
-                    <dt>Rencontres commencées</dt>
+                    <dt>Commencés</dt>
                     <dd>{stats.completed}</dd>
                   </div>
                 </dl>
@@ -224,6 +252,13 @@ export default function Profile() {
         )}
         {tab === "Compte et sécurité" && (
           <>
+            <Verification
+              key={user.email}
+              state={identity}
+              update={setIdentity}
+              email={user.email}
+              options={options}
+            />
             <section className="profile__section">
               <h3>Modifier mes informations</h3>
               <form
@@ -244,6 +279,7 @@ export default function Profile() {
                 <Input
                   label="Email"
                   id="profile-email"
+                  disabled={identity?.googleLinked}
                   name="email"
                   type="email"
                   value={profileValues.email}
@@ -269,61 +305,63 @@ export default function Profile() {
               </form>
             </section>
 
-            <section className="profile__section">
-              <h3>Modifier mon mot de passe</h3>
-              <form
-                className="form profile__form"
-                onSubmit={handlePasswordSubmit}
-                noValidate
-              >
-                <Input
-                  label="Mot de passe actuel"
-                  id="current-password"
-                  name="currentPassword"
-                  type="password"
-                  value={passwordValues.currentPassword}
-                  onChange={changePasswordValue}
-                  error={passwordErrors.currentPassword}
-                  autoComplete="current-password"
-                />
-                <Input
-                  label="Nouveau mot de passe"
-                  id="new-password"
-                  name="newPassword"
-                  type="password"
-                  value={passwordValues.newPassword}
-                  onChange={changePasswordValue}
-                  error={passwordErrors.newPassword}
-                  hint="8 caractères minimum."
-                  autoComplete="new-password"
-                />
-                <Input
-                  label="Confirmer le nouveau mot de passe"
-                  id="confirm-password"
-                  name="confirmPassword"
-                  type="password"
-                  value={passwordValues.confirmPassword}
-                  onChange={changePasswordValue}
-                  error={passwordErrors.confirmPassword}
-                  autoComplete="new-password"
-                />
-                {passwordError && (
-                  <p className="field__error" role="alert">
-                    {passwordError}
-                  </p>
-                )}
-                {passwordNotice && (
-                  <p className="notice" role="status">
-                    {passwordNotice}
-                  </p>
-                )}
-                <Button type="submit" disabled={passwordPending}>
-                  {passwordPending
-                    ? "Modification en cours..."
-                    : "Modifier le mot de passe"}
-                </Button>
-              </form>
-            </section>
+            {!identity?.googleOnly && (
+              <section className="profile__section">
+                <h3>Modifier mon mot de passe</h3>
+                <form
+                  className="form profile__form"
+                  onSubmit={handlePasswordSubmit}
+                  noValidate
+                >
+                  <Input
+                    label="Mot de passe actuel"
+                    id="current-password"
+                    name="currentPassword"
+                    type="password"
+                    value={passwordValues.currentPassword}
+                    onChange={changePasswordValue}
+                    error={passwordErrors.currentPassword}
+                    autoComplete="current-password"
+                  />
+                  <Input
+                    label="Nouveau mot de passe"
+                    id="new-password"
+                    name="newPassword"
+                    type="password"
+                    value={passwordValues.newPassword}
+                    onChange={changePasswordValue}
+                    error={passwordErrors.newPassword}
+                    hint="8 caractères minimum."
+                    autoComplete="new-password"
+                  />
+                  <Input
+                    label="Confirmer le nouveau mot de passe"
+                    id="confirm-password"
+                    name="confirmPassword"
+                    type="password"
+                    value={passwordValues.confirmPassword}
+                    onChange={changePasswordValue}
+                    error={passwordErrors.confirmPassword}
+                    autoComplete="new-password"
+                  />
+                  {passwordError && (
+                    <p className="field__error" role="alert">
+                      {passwordError}
+                    </p>
+                  )}
+                  {passwordNotice && (
+                    <p className="notice" role="status">
+                      {passwordNotice}
+                    </p>
+                  )}
+                  <Button type="submit" disabled={passwordPending}>
+                    {passwordPending
+                      ? "Modification en cours..."
+                      : "Modifier le mot de passe"}
+                  </Button>
+                </form>
+              </section>
+            )}
           </>
         )}
       </Card>

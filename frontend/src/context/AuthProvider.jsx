@@ -38,8 +38,7 @@ function AuthProvider({ children }) {
     return () => { active = false }
   }, [user?.id, session])
 
-  const login = useCallback(async (email, password) => {
-    const data = await apiLogin({ email, password })
+  const openSession = useCallback((data) => {
     setToken(data.token)
     try {
       localStorage.setItem(USER_KEY, JSON.stringify(data.user))
@@ -49,6 +48,10 @@ function AuthProvider({ children }) {
     setUser(data.user)
     setSession(previous => previous + 1)
   }, [])
+
+  const login = useCallback(async (email, password) => {
+    openSession(await apiLogin({ email, password }))
+  }, [openSession])
 
   const logout = useCallback(() => {
     clearToken()
@@ -70,8 +73,8 @@ function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, login, logout, updateUser }),
-    [user, login, logout, updateUser],
+    () => ({ user, login, logout, updateUser, openSession }),
+    [user, login, logout, updateUser, openSession],
   )
 
   return <AuthContext.Provider key={session} value={value}>{children}</AuthContext.Provider>

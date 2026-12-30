@@ -1,3 +1,6 @@
+import { GoogleButton } from "../pro/Identity";
+import { useOptions } from "../pro/useIdentity";
+import { useAuth } from "../context/useAuth";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Input from "../components/Input.jsx";
@@ -9,6 +12,8 @@ const EMPTY = { login: "", email: "", password: "", confirmPassword: "" };
 
 export default function Register() {
   const navigate = useNavigate();
+  const { login } = useAuth();
+  const options = useOptions();
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
@@ -37,6 +42,15 @@ export default function Register() {
         password: values.password,
         confirmPassword: values.confirmPassword,
       });
+      if (options?.emailCodes) {
+        try {
+          await login(values.email.trim(), values.password);
+          navigate("/profile#verify", { replace:true });
+          return;
+        } catch {
+          // Le compte existe même si la connexion automatique a échoué.
+        }
+      }
       navigate("/login", { state: { message: "Compte créé, tu peux te connecter." } });
     } catch (error) {
       setServerError(error.message);
@@ -68,6 +82,7 @@ export default function Register() {
           {loading ? "Création du compte…" : "S'inscrire"}
         </Button>
       </form>
+      <GoogleButton options={options}/>
 
       <p className="auth-switch">
         Tu as déjà un compte ? <Link to="/login">Se connecter</Link>

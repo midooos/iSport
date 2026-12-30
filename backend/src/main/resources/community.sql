@@ -60,3 +60,24 @@ create table if not exists community_audit (
 create table if not exists community_activation (
  slot integer primary key check(slot=1), digest varchar(64) not null
 );
+
+-- No migration of existing accounts: a verified address is always an explicit proof.
+create table if not exists identity_config (
+    slot integer primary key check(slot=1),
+    google_client varchar(255),
+    mail_url varchar(512)
+);
+create table if not exists identity_accounts (
+    uid bigint primary key references users(id) on delete cascade,
+    verified_email varchar(255),
+    google_sub varchar(255) unique,
+    google_only boolean not null default false,
+    pin_hash varchar(255),
+    pin_until bigint,
+    tries integer not null default 0
+);
+create table if not exists identity_mail_limits (
+    bucket varchar(80) primary key,
+    last_sent bigint not null,
+    daily_count integer not null
+);

@@ -22,7 +22,7 @@ export default function AuthLayout() {
             <Link to="/">Événements</Link>
             <Link to="/events/new">Créer un événement</Link>
           </nav>
-          <span>© iSport</span>
+          <a href="/confidentialite.html">Confidentialité</a><span>© iSport</span>
         </div>
       </footer>
     </div>

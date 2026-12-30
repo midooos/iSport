@@ -23,6 +23,7 @@ import com.isport.repository.UserRepository;
 public class UserService {
 
     private final UserRepository userRepository;
+    @org.springframework.beans.factory.annotation.Autowired private com.isport.community.Identities identities;
 
     private final PasswordEncoder passwordEncoder;
     private final ProfilePhotoRepository photos;
@@ -69,6 +70,7 @@ public class UserService {
         if (!user.getLogin().equals(login) && userRepository.existsByLogin(login)) {
             throw new ApiException(HttpStatus.CONFLICT, "Ce nom d'utilisateur est déjà utilisé");
         }
+        if (!user.getEmail().equals(email) && identities != null) identities.changingAddress(userId);
         user.updateProfile(login, email);
         return UserResponse.from(user);
     }

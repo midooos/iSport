@@ -153,7 +153,7 @@ export default function PublicHome() {
         </section>
       </main>
       <footer>
-        <div className="home-wrap"><Wordmark /><span>© iSport</span></div>
+        <div className="home-wrap"><Wordmark /><a href="/confidentialite.html">Confidentialité</a><span>© iSport</span></div>
       </footer>
     </div>
   );

@@ -1,0 +1,99 @@
+.id-google {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: center;
+  text-align: center;
+  margin-top: 0.85rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.id-google small {
+  max-width: 46ch;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #51675e;
+}
+.id-google a,
+.id-link {
+  color: #095e47;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.id-google-target {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  justify-content: center;
+}
+.id-or {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  font-size: 0.9rem;
+  color: #526a60;
+}
+.id-or:before,
+.id-or:after {
+  content: "";
+  height: 1px;
+  background: #d2ded6;
+  flex: 1;
+}
+.id-card {
+  padding: clamp(0.9rem, 3vw, 1.55rem);
+  background: #f4f7ef;
+  border: 1px solid #d5e2d7;
+  border-radius: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.id-card h3 {
+  margin: 0;
+}
+.id-card summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin: 0.75rem 0;
+}
+.id-card .id-pass input {
+  display: block;
+  letter-spacing: normal;
+  width: min(22rem, 100%);
+}
+.id-card p {
+  margin: 0.5rem 0 1rem;
+}
+.id-card form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.id-card label {
+  width: 100%;
+  font-weight: 700;
+}
+.id-card input {
+  letter-spacing: 0.24em;
+  max-width: 100%;
+  width: 10rem;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  padding: 0.65rem;
+  border: 1px solid #758e83;
+  border-radius: 0.65rem;
+}
+.id-link {
+  padding: 0.7rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.id-card .id-google {
+  border-top: 1px solid #cedcd3;
+  padding-top: 1rem;
+}
+.id-card .id-google-target {
+  max-width: 100%;
+}
