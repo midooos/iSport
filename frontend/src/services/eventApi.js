@@ -1,4 +1,3 @@
-
 import { getToken, readJsonResponse, requestApi } from "./api.js";
 
 // Données de test utilisées lorsque USE_MOCK est activé.
@@ -59,11 +58,17 @@ const MOCK_EVENTS = [
 // Le back renvoie l'objet événement du contrat d'API (docs/api-contract.md) :
 // { id, title, sport, date, time, location, maxParticipants, participantsCount, status, organizer, joined }
 // On le transforme dans le format utilisé par les pages du front.
+async function flags() {
+    const response = await requestApi("/api/matches", { headers: authHeaders() });
+    return readJsonResponse(response, "Impossible de vérifier la liste d’attente.");
+}
+
 function toEvent(event) {
     return {
         id: event.id,
         title: event.title,
         sport: event.sport,
+        urgent: event.urgent,waiting: event.waiting,
         place: event.location,
         startsAt: event.date + "T" + event.time,
         joined: event.participantsCount ?? 0,
@@ -125,7 +130,10 @@ export async function fetchUpcomingEvents(sport) {
     if (!Array.isArray(data)) {
         throw new Error("La liste des événements reçue est invalide.");
     }
-    return data.map(toEvent);
+    const extra = await flags();
+    const urgent = new Set(extra.urgent);
+    const waiting = new Set(extra.waiting);
+    return data.map(event => toEvent({ ...event, urgent: urgent.has(event.id), waiting: waiting.has(event.id) }));
 }
 
 export async function fetchEventHistory() {
@@ -146,7 +154,8 @@ export async function fetchEvent(id) {
         headers: authHeaders()
     });
     const data = await readJsonResponse(response, "Impossible de charger l'événement.");
-    return toEvent(data);
+    const extra = await flags();
+    return toEvent({ ...data, waiting: extra.waiting.includes(data.id), urgent: extra.urgent.includes(data.id) });
 }
 
 export async function fetchEventParticipants(id) {
@@ -157,7 +166,10 @@ export async function fetchEventParticipants(id) {
     if (!Array.isArray(data)) {
         throw new Error("La liste des participants reçue est invalide.");
     }
-    return data;
+    const attendance = await requestApi("/api/events/" + id + "/attendance", { headers: authHeaders() });
+    const marks = await readJsonResponse(attendance, "Présences indisponibles.");
+    const presence = new Map(marks.map(mark => [mark.uid, mark.present]));
+    return data.map(player => ({ ...player, present: presence.get(player.id) }));
 }
 
 // ======================================
@@ -197,6 +209,11 @@ export async function createEvent(values) {
     return toEvent(data);
 }
 
+export async function waitList(id){
+ const res=await requestApi('/api/events/'+id+'/wait',{method:'POST',headers:authHeaders()})
+ await readJsonResponse(res,'Inscription impossible.')
+ return fetchEvent(id)
+}
 function eventPayload(values) {
     return {
         title: values.title.trim(),

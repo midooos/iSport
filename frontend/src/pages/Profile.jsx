@@ -5,18 +5,19 @@ import Card from "../components/Card.jsx";
 import { ProfileAvatar, PhotoEditor } from "../components/ProfilePhoto.jsx";
 import Input from "../components/Input.jsx";
 import { useAuth } from "../context/useAuth.js";
-import {
-  changePassword,
-  getMe,
-  updateMe,
-} from "../services/api.js";
+import { changePassword, getMe, updateMe } from "../services/api.js";
 import {
   validatePasswordChange,
   validateProfile,
 } from "../utils/validation.js";
 import { getAssistantData } from "../services/assistantApi.js";
 
+import { Tabs } from "../pro/Common";
+import { Preferences } from "../pro/Players";
 export default function Profile() {
+  const [tab, setTab] = useState(
+    window.location.hash === "#sport" ? "Profil sportif" : "Vue d’ensemble",
+  );
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -43,28 +44,28 @@ export default function Profile() {
   useEffect(() => {
     let ignore = false;
 
-    Promise.all([
-      getMe(),
-      getAssistantData("analytics")
-    ]).then(([profile, activity]) => {
-      if (ignore) return;
-      updateUser(profile);
-      setProfileValues({ login: profile.login, email: profile.email });
-      setStats(activity);
-    }).catch((error) => {
-      if (ignore) return;
-      if (error.status === 401) {
-        logout();
-        navigate("/login", {
-          replace: true,
-          state: { message: "Ta session a expiré. Reconnecte-toi." }
-        });
-        return;
-      }
-      setLoadError(error.message);
-    }).finally(() => {
-      if (!ignore) setLoading(false);
-    });
+    Promise.all([getMe(), getAssistantData("analytics")])
+      .then(([profile, activity]) => {
+        if (ignore) return;
+        updateUser(profile);
+        setProfileValues({ login: profile.login, email: profile.email });
+        setStats(activity);
+      })
+      .catch((error) => {
+        if (ignore) return;
+        if (error.status === 401) {
+          logout();
+          navigate("/login", {
+            replace: true,
+            state: { message: "Ta session a expiré. Reconnecte-toi." },
+          });
+          return;
+        }
+        setLoadError(error.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
 
     return () => {
       ignore = true;
@@ -76,7 +77,7 @@ export default function Profile() {
     logout();
     navigate("/login", {
       replace: true,
-      state: { message: "Ta session a expiré. Reconnecte-toi." }
+      state: { message: "Ta session a expiré. Reconnecte-toi." },
     });
     return true;
   }
@@ -142,133 +143,189 @@ export default function Profile() {
   }
 
   return (
-    <div className="profile-page">
-      <header className="page__header">
-        <h1>Mon profil</h1>
-        <p>Les informations de ton compte.</p>
+    <div className="player-profile">
+      <header className="player-cover">
+        <ProfileAvatar />
+        <div>
+          <small>Mon espace</small>
+          <h1>{user.login}</h1>
+          <p>{user.role === "admin" ? "Administrateur" : "Membre iSport"}</p>
+        </div>
       </header>
-
+      <Tabs
+        labels={[
+          "Vue d’ensemble",
+          "Profil sportif",
+          "Notifications",
+          "Compte et sécurité",
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
       <Card as="section" className="profile">
         {loading && <p role="status">Vérification du profil...</p>}
-        {loadError && <p className="field__error" role="alert">{loadError}</p>}
-
-        <div className="profile__header">
-          <ProfileAvatar />
-          <div>
-            <h2 className="profile__title">Mon compte</h2>
-            <p className="profile__subtitle">Tes informations personnelles</p>
-          </div>
-        </div>
-
-        <dl className="profile__details">
-          <div className="profile__item">
-            <dt>Nom d'utilisateur</dt>
-            <dd>{user.login}</dd>
-          </div>
-          <div className="profile__item">
-            <dt>Email</dt>
-            <dd>{user.email}</dd>
-          </div>
-        </dl>
-
-        <section className="profile__activity" aria-labelledby="activity-title">
-          <h3 id="activity-title">Mon activité</h3>
-          {loading && <p role="status">Chargement des statistiques...</p>}
-          {stats && (
-            <dl className="profile__stats">
-              <div className="profile__stat">
-                <dt>Événements rejoints</dt>
-                <dd>{stats.joined}</dd>
+        {loadError && (
+          <p className="field__error" role="alert">
+            {loadError}
+          </p>
+        )}
+        {tab === "Vue d’ensemble" && (
+          <>
+            <dl className="profile__details">
+              <div className="profile__item">
+                <dt>Nom d'utilisateur</dt>
+                <dd>{user.login}</dd>
               </div>
-              <div className="profile__stat">
-                <dt>Événements créés</dt>
-                <dd>{stats.created}</dd>
-              </div>
-              <div className="profile__stat">
-                <dt>Rencontres commencées</dt>
-                <dd>{stats.completed}</dd>
+              <div className="profile__item">
+                <dt>Email</dt>
+                <dd>{user.email}</dd>
               </div>
             </dl>
-          )}
-          <Link className="btn btn--secondary profile__history-link" to="/profile/history">
-            Voir l'historique de mes événements
-          </Link>
-        </section>
 
-        <PhotoEditor onUnauthorized={handleUnauthorized} />
+            <section
+              className="profile__activity"
+              aria-labelledby="activity-title"
+            >
+              <h3 id="activity-title">Mon activité</h3>
+              {loading && <p role="status">Chargement des statistiques...</p>}
+              {stats && (
+                <dl className="profile__stats">
+                  <div className="profile__stat">
+                    <dt>Événements rejoints</dt>
+                    <dd>{stats.joined}</dd>
+                  </div>
+                  <div className="profile__stat">
+                    <dt>Événements créés</dt>
+                    <dd>{stats.created}</dd>
+                  </div>
+                  <div className="profile__stat">
+                    <dt>Rencontres commencées</dt>
+                    <dd>{stats.completed}</dd>
+                  </div>
+                </dl>
+              )}
+              <Link
+                className="btn btn--secondary profile__history-link"
+                to="/profile/history"
+              >
+                Voir l'historique de mes événements
+              </Link>
+            </section>
 
-        <section className="profile__section">
-          <h3>Modifier mes informations</h3>
-          <form className="form profile__form" onSubmit={handleProfileSubmit} noValidate>
-            <Input
-              label="Nom d'utilisateur"
-              id="profile-login"
-              name="login"
-              type="text"
-              value={profileValues.login}
-              onChange={changeProfile}
-              error={profileErrors.login}
-              autoComplete="username"
-            />
-            <Input
-              label="Email"
-              id="profile-email"
-              name="email"
-              type="email"
-              value={profileValues.email}
-              onChange={changeProfile}
-              error={profileErrors.email}
-              autoComplete="email"
-            />
-            {profileError && <p className="field__error" role="alert">{profileError}</p>}
-            {profileNotice && <p className="notice" role="status">{profileNotice}</p>}
-            <Button type="submit" disabled={profilePending}>
-              {profilePending ? "Modification en cours..." : "Enregistrer les informations"}
-            </Button>
-          </form>
-        </section>
+            <div className="pilot-actions">
+              <Link to="/players">Mes amis →</Link>
+              <Link to="/venues">Mes réservations →</Link>
+            </div>
+            <PhotoEditor onUnauthorized={handleUnauthorized} />
+          </>
+        )}
+        {["Profil sportif", "Notifications"].includes(tab) && (
+          <Preferences tab={tab} />
+        )}
+        {tab === "Compte et sécurité" && (
+          <>
+            <section className="profile__section">
+              <h3>Modifier mes informations</h3>
+              <form
+                className="form profile__form"
+                onSubmit={handleProfileSubmit}
+                noValidate
+              >
+                <Input
+                  label="Nom d'utilisateur"
+                  id="profile-login"
+                  name="login"
+                  type="text"
+                  value={profileValues.login}
+                  onChange={changeProfile}
+                  error={profileErrors.login}
+                  autoComplete="username"
+                />
+                <Input
+                  label="Email"
+                  id="profile-email"
+                  name="email"
+                  type="email"
+                  value={profileValues.email}
+                  onChange={changeProfile}
+                  error={profileErrors.email}
+                  autoComplete="email"
+                />
+                {profileError && (
+                  <p className="field__error" role="alert">
+                    {profileError}
+                  </p>
+                )}
+                {profileNotice && (
+                  <p className="notice" role="status">
+                    {profileNotice}
+                  </p>
+                )}
+                <Button type="submit" disabled={profilePending}>
+                  {profilePending
+                    ? "Modification en cours..."
+                    : "Enregistrer les informations"}
+                </Button>
+              </form>
+            </section>
 
-        <section className="profile__section">
-          <h3>Modifier mon mot de passe</h3>
-          <form className="form profile__form" onSubmit={handlePasswordSubmit} noValidate>
-            <Input
-              label="Mot de passe actuel"
-              id="current-password"
-              name="currentPassword"
-              type="password"
-              value={passwordValues.currentPassword}
-              onChange={changePasswordValue}
-              error={passwordErrors.currentPassword}
-              autoComplete="current-password"
-            />
-            <Input
-              label="Nouveau mot de passe"
-              id="new-password"
-              name="newPassword"
-              type="password"
-              value={passwordValues.newPassword}
-              onChange={changePasswordValue}
-              error={passwordErrors.newPassword}
-              hint="8 caractères minimum."
-              autoComplete="new-password"
-            />
-            <Input
-              label="Confirmer le nouveau mot de passe"
-              id="confirm-password"
-              name="confirmPassword"
-              type="password"
-              value={passwordValues.confirmPassword}
-              onChange={changePasswordValue}
-              error={passwordErrors.confirmPassword}
-              autoComplete="new-password"
-            />
-            {passwordError && <p className="field__error" role="alert">{passwordError}</p>}
-            {passwordNotice && <p className="notice" role="status">{passwordNotice}</p>}
-            <Button type="submit" disabled={passwordPending}>
-              {passwordPending ? "Modification en cours..." : "Modifier le mot de passe"}
-            </Button>
-          </form>
-        </section>
+            <section className="profile__section">
+              <h3>Modifier mon mot de passe</h3>
+              <form
+                className="form profile__form"
+                onSubmit={handlePasswordSubmit}
+                noValidate
+              >
+                <Input
+                  label="Mot de passe actuel"
+                  id="current-password"
+                  name="currentPassword"
+                  type="password"
+                  value={passwordValues.currentPassword}
+                  onChange={changePasswordValue}
+                  error={passwordErrors.currentPassword}
+                  autoComplete="current-password"
+                />
+                <Input
+                  label="Nouveau mot de passe"
+                  id="new-password"
+                  name="newPassword"
+                  type="password"
+                  value={passwordValues.newPassword}
+                  onChange={changePasswordValue}
+                  error={passwordErrors.newPassword}
+                  hint="8 caractères minimum."
+                  autoComplete="new-password"
+                />
+                <Input
+                  label="Confirmer le nouveau mot de passe"
+                  id="confirm-password"
+                  name="confirmPassword"
+                  type="password"
+                  value={passwordValues.confirmPassword}
+                  onChange={changePasswordValue}
+                  error={passwordErrors.confirmPassword}
+                  autoComplete="new-password"
+                />
+                {passwordError && (
+                  <p className="field__error" role="alert">
+                    {passwordError}
+                  </p>
+                )}
+                {passwordNotice && (
+                  <p className="notice" role="status">
+                    {passwordNotice}
+                  </p>
+                )}
+                <Button type="submit" disabled={passwordPending}>
+                  {passwordPending
+                    ? "Modification en cours..."
+                    : "Modifier le mot de passe"}
+                </Button>
+              </form>
+            </section>
+          </>
+        )}
       </Card>
     </div>
   );

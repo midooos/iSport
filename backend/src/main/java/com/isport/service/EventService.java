@@ -30,6 +30,7 @@ import com.isport.repository.UserRepository;
 public class EventService {
 
     private final EventRepository eventRepository;
+    @org.springframework.beans.factory.annotation.Autowired private com.isport.community.Community community;
     private final UserRepository userRepository;
     private final GeocodingService geocodingService;
     private final EventNotificationService notifications;
@@ -96,6 +97,7 @@ public class EventService {
         User user = userRepository.findById(currentUserId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
         event.getParticipants().add(user);
+        community.membership(event, currentUserId, true);
 
         return EventResponse.from(event, currentUserId);
     }
@@ -110,6 +112,7 @@ public class EventService {
             .findFirst()
             .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Vous ne participez pas à cet événement"));
         event.getParticipants().remove(participant);
+        community.membership(event, currentUserId, false);
 
         return EventResponse.from(event, currentUserId);
     }
@@ -144,6 +147,8 @@ public class EventService {
         event.setPlace(request.location().trim());
         event.setMaxParticipants(request.maxParticipants());
         if (!changes.isEmpty()) {
+            community.promote(event);
+            community.changed(event);
             notifications.notifyParticipants(event, EventNotificationType.UPDATED,
                 "L'événement « " + event.getTitle() + " » a été modifié : " + String.join(" ; ", changes) + ".");
         }
@@ -176,6 +181,7 @@ public class EventService {
     public void cancel(Long id, Long userId) {
         Event event = lockOwnedEvent(id, userId);
         event.cancel();
+        community.cancelled(event);
         notifications.notifyParticipants(event, EventNotificationType.CANCELLED,
             "L'événement « " + event.getTitle() + " » a été annulé par l'organisateur.");
     }

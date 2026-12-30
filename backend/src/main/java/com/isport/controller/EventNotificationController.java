@@ -20,28 +20,37 @@ import com.isport.service.EventNotificationService;
 public class EventNotificationController {
 
     private final EventNotificationService notifications;
+    @org.springframework.beans.factory.annotation.Autowired private com.isport.community.Community extra;
 
     public EventNotificationController(EventNotificationService notifications) {
         this.notifications = notifications;
     }
 
     @GetMapping
-    public List<EventNotificationResponse> list(@AuthenticationPrincipal Long userId) {
-        return notifications.findAll(userId);
+    public List<EventNotificationResponse> list(@AuthenticationPrincipal Long userId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue="false") boolean community) {
+        var items = notifications.findAll(userId);
+        if (!community) return items;
+        return java.util.stream.Stream.concat(items.stream(), extra.inbox(userId).stream())
+            .sorted(java.util.Comparator.comparing(EventNotificationResponse::createdAt).reversed()).toList();
     }
 
     @GetMapping("/unread-count")
-    public UnreadNotificationCount unreadCount(@AuthenticationPrincipal Long userId) {
-        return notifications.unreadCount(userId);
+    public UnreadNotificationCount unreadCount(@AuthenticationPrincipal Long userId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue="false") boolean community) {
+        var base = notifications.unreadCount(userId);
+        return community ? new UnreadNotificationCount(base.unread()+extra.unread(userId)) : base;
     }
 
     @PostMapping("/{id}/read")
     public EventNotificationResponse markRead(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
-        return notifications.markRead(id, userId);
+        return extra.communityId(id) ? extra.read(userId,id) : notifications.markRead(id, userId);
     }
 
     @PostMapping("/read-all")
-    public ResponseEntity<Void> markAllRead(@AuthenticationPrincipal Long userId) {
+    public ResponseEntity<Void> markAllRead(@AuthenticationPrincipal Long userId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue="false") boolean community) {
+        if (community) extra.readAll(userId);
         notifications.markAllRead(userId);
         return ResponseEntity.noContent().build();
     }

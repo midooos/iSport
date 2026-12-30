@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
@@ -7,7 +9,11 @@ import '../models/event_message.dart';
 enum _ChatStatus { loading, ready, error }
 
 class EventChatScreen extends StatefulWidget {
-  const EventChatScreen({super.key, required this.eventId, required this.title});
+  const EventChatScreen({
+    super.key,
+    required this.eventId,
+    required this.title,
+  });
 
   final int eventId;
   final String title;
@@ -25,6 +31,9 @@ class _EventChatScreenState extends State<EventChatScreen> {
   bool _sending = false;
   int? _me;
   bool _started = false;
+  Timer? _timer;
+  bool _refreshing = false;
+  int _revision = 0;
 
   @override
   void didChangeDependencies() {
@@ -33,6 +42,7 @@ class _EventChatScreenState extends State<EventChatScreen> {
     _started = true;
     _load();
     _identify();
+    _timer = Timer.periodic(const Duration(seconds: 4), (_) => _refresh());
   }
 
   Future<void> _identify() async {
@@ -46,12 +56,55 @@ class _EventChatScreenState extends State<EventChatScreen> {
 
   @override
   void dispose() {
+    _timer?.cancel();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
+  Future<void> _refresh() async {
+    if (!mounted || _refreshing || _sending || _status != _ChatStatus.ready) {
+      return;
+    }
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final revision = _revision;
+    _refreshing = true;
+    try {
+      final messages = await Services.of(context).events
+          .fetchMessages(widget.eventId);
+      if (!mounted || _revision != revision) return;
+      if (messages.length == _messages.length &&
+          (messages.isEmpty || messages.last.id == _messages.last.id)) {
+        return;
+      }
+      final follow =
+          !_scrollController.hasClients ||
+          _scrollController.position.extentAfter < 100;
+      setState(() => _messages = messages);
+      if (follow) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToEnd());
+      }
+    } on ApiException catch (e) {
+      if (!mounted || _revision != revision) return;
+      if (e.isUnauthorized) {
+        await _sessionExpired();
+      } else if (e.status == 403 || e.status == 404) {
+        setState(() {
+          _messages = const [];
+          _status = _ChatStatus.error;
+          _error = e.message;
+        });
+      }
+    } finally {
+      _refreshing = false;
+    }
+  }
+
   Future<void> _load() async {
+    _revision++;
     setState(() {
       _status = _ChatStatus.loading;
       _error = '';
@@ -92,6 +145,7 @@ class _EventChatScreenState extends State<EventChatScreen> {
     final content = _controller.text.trim();
     if (content.isEmpty || _sending) return;
 
+    _revision++;
     setState(() => _sending = true);
     try {
       final message = await Services.of(context).events

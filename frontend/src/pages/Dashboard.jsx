@@ -81,7 +81,7 @@ function EventCard(props) {
 
                 <h2 className="event__title">
                     <Link to={"/events/" + event.id}>
-                        {event.title}
+                        {event.title}{event.urgent&&<span className="pilot-needed">Joueur recherché</span>}
                     </Link>
                 </h2>
 
@@ -225,8 +225,10 @@ function Dashboard() {
 
     useEffect(() => {
         const refresh = () => setRevision(value => value + 1);
+        const sync = ({detail})=>{if (detail.kind==='game' || detail.kind==='connected')refresh()}
         window.addEventListener("isport:assistant-join", refresh);
-        return () => window.removeEventListener("isport:assistant-join", refresh);
+        window.addEventListener("pilot:live",sync);
+        return () => {window.removeEventListener("isport:assistant-join", refresh);window.removeEventListener("pilot:live",sync)};
     }, []);
 
     // L'état du chargement
@@ -269,7 +271,7 @@ function Dashboard() {
 
         async function getEvents() {
 
-            setStatus("loading");
+            setStatus(value=>value==="ready"?"ready":"loading");
             setLoadError("");
 
             try {
@@ -440,8 +442,8 @@ function Dashboard() {
             <header className="page__header dashboard__header">
                 <div>
                     <p className="dashboard__eyebrow"><Welcome login={user?.login} /></p>
-                    <h1>On joue ?</h1>
-                    <p>Des matchs proposés par les joueurs près de chez vous.</p>
+                    <h1>On joue où ?</h1>
+                    <p>Trouve ton équipe ou lance une rencontre.</p>
                 </div>
 
                 <Link className="dashboard__create" to="/events/new">
@@ -456,6 +458,10 @@ function Dashboard() {
             )}
 
 
+            <div className="pilot-entry">
+             <Link to="/venues"><b>Réserver un terrain</b><span>Créneaux, tarifs et disponibilités →</span></Link>
+             <Link to="/players"><b>Trouver des joueurs</b><span>Par ville, sport et niveau →</span></Link>
+            </div>
             <div className="dashboard__toolbar">
                 <div className="dashboard__list-heading">
                     <h2>Les prochaines rencontres</h2>

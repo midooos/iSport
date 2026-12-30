@@ -33,7 +33,8 @@ export default function Login() {
     setLoading(true);
     try {
       await login(values.email.trim(), values.password);
-      navigate("/");
+      const next = location.state?.next;
+      navigate(typeof next === "string" && /^\/(?:events\/\d+|admin|venues|players|profile)(?:\/chat)?$/.test(next) ? next : "/", { replace: true });
     } catch (error) {
       setServerError(error.message);
     } finally {

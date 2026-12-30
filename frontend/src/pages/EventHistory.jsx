@@ -69,7 +69,7 @@ function EventSection({ title, events, past }) {
 }
 
 export default function EventHistory() {
-  const { logout } = useAuth();
+  const { user,logout } = useAuth();
   const navigate = useNavigate();
   const [pastEvents, setPastEvents] = useState([]);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
@@ -86,7 +86,7 @@ export default function EventHistory() {
       if (ignore) return;
 
       setPastEvents(past);
-      setUpcomingEvents(upcoming.filter((event) => event.joinedByMe));
+      setUpcomingEvents(upcoming.filter((event) => event.joinedByMe || event.organizerId===user.id));
     }).catch((error) => {
       if (ignore) return;
 
@@ -106,13 +106,13 @@ export default function EventHistory() {
     return () => {
       ignore = true;
     };
-  }, [logout, navigate]);
+  }, [logout, navigate,user.id]);
 
   return (
     <div className="event-history-page">
       <header className="page__header">
         <h1>Historique de mes événements</h1>
-        <p>Retrouve les événements passés et à venir auxquels tu participes.</p>
+        <p>Retrouve les événements passés et à venir que tu organises ou auxquels tu participes.</p>
       </header>
 
       {loading && <p role="status">Chargement de l'historique...</p>}

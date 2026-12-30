@@ -20,11 +20,12 @@ import com.isport.security.JwtService;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService, org.springframework.beans.factory.ObjectProvider<com.isport.community.CommunityStore> community) throws Exception {
         http
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC).permitAll()
                 .requestMatchers("/api/health", "/api/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/public/events").permitAll()
                 .anyRequest().authenticated())
@@ -35,7 +36,7 @@ public class SecurityConfig {
                     response.setCharacterEncoding("UTF-8");
                     response.getWriter().write("{\"message\":\"Vous devez être connecté\"}");
                 }))
-            .addFilterBefore(new JwtAuthFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(new JwtAuthFilter(jwtService, community), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

@@ -19,6 +19,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    @org.springframework.beans.factory.annotation.Autowired private com.isport.community.CommunityStore store;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.userRepository = userRepository;
@@ -52,6 +53,9 @@ public class AuthService {
             .filter(found -> passwordEncoder.matches(request.password(), found.getPasswordHash()))
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect"));
 
+        if (store != null && store.suspended(user.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Ce compte est suspendu.");
+        }
         return new LoginResponse(jwtService.generateToken(user.getId()), UserResponse.from(user));
     }
 }

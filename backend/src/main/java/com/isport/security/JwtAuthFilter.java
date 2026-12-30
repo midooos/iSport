@@ -19,7 +19,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
 
-    public JwtAuthFilter(JwtService jwtService) {
+    private final org.springframework.beans.factory.ObjectProvider<com.isport.community.CommunityStore> community;
+
+    public JwtAuthFilter(JwtService jwtService, org.springframework.beans.factory.ObjectProvider<com.isport.community.CommunityStore> community) {
+        this.community = community;
         this.jwtService = jwtService;
     }
 
@@ -29,7 +32,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith(PREFIX)) {
             Long userId = jwtService.extractUserId(header.substring(PREFIX.length()).trim());
-            if (userId != null) {
+            var store = community.getIfAvailable();
+            if (userId != null && (store == null || !store.suspended(userId))) {
                 var authentication = new UsernamePasswordAuthenticationToken(userId, null, List.of());
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }

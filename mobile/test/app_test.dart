@@ -611,6 +611,27 @@ void main() {
     expect(find.text('Ouvrir le chat'), findsOneWidget);
   });
 
+  testWidgets('le chat reçoit les nouveaux messages sans perdre le brouillon', (
+    tester,
+  ) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Chat').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('chat-message')), 'J’arrive');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    backend.messages.add({
+      'id': 22,
+      'content': 'On se retrouve à l’entrée',
+      'sentAt': '2026-12-05T18:05:12',
+      'author': {'id': 2, 'login': 'sami'},
+    });
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('On se retrouve à l’entrée'), findsOneWidget);
+    expect(find.text('J’arrive'), findsOneWidget);
+  });
+
   testWidgets('ouvrir le chat et envoyer un message', (tester) async {
     await startApp(tester, savedToken: 'jwt-ok');
 

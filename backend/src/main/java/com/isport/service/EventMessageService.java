@@ -24,6 +24,7 @@ import com.isport.repository.UserRepository;
 public class EventMessageService {
 
     private final EventMessageRepository messageRepository;
+    @org.springframework.beans.factory.annotation.Autowired private com.isport.community.Community community;
     private final EventMessageReadRepository readRepository;
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
@@ -45,7 +46,8 @@ public class EventMessageService {
         requireAccess(event, currentUserId);
         List<EventMessage> messageList =
             messageRepository.findByEventIdOrderByCreatedAtAscIdAsc(eventId);
-        List<MessageResponse> messages = messageList.stream()
+        var visible = community == null ? messageList : community.filter(currentUserId, eventId, messageList);
+        List<MessageResponse> messages = visible.stream()
             .map(MessageResponse::from)
             .toList();
         if (!messageList.isEmpty()) {
@@ -65,6 +67,7 @@ public class EventMessageService {
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
 
         EventMessage message = messageRepository.save(new EventMessage(event, author, request.content().trim()));
+        if (community != null) community.changed(event);
         return MessageResponse.from(message);
     }
 
@@ -72,6 +75,7 @@ public class EventMessageService {
     public List<UnreadMessageCount> findUnreadCounts(Long currentUserId) {
         userRepository.findById(currentUserId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Vous devez être connecté"));
+        if (community != null && !community.settings(currentUserId).messages()) return List.of();
         return messageRepository.countUnreadByUser(currentUserId).stream()
             .map(row -> new UnreadMessageCount(row.getEventId(), row.getEventTitle(), row.getUnreadCount()))
             .toList();

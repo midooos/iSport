@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { clearToken, getToken, login as apiLogin, setToken, TOKEN_KEY } from '../services/api.js'
+import { call } from '../pro/api.js'
 import { AuthContext } from './AuthContext.js'
 
 const USER_KEY = 'isport_user'
@@ -27,6 +28,15 @@ function AuthProvider({ children }) {
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [])
+
+  useEffect(() => {
+    if (!user?.id || !getToken()) return
+    let active = true
+    call('access').then(({ role }) => {
+      if (active) setUser(current => current?.id === user.id ? { ...current, role } : current)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [user?.id, session])
 
   const login = useCallback(async (email, password) => {
     const data = await apiLogin({ email, password })
@@ -56,7 +66,7 @@ function AuthProvider({ children }) {
     } catch {
       // stockage indisponible
     }
-    setUser(updatedUser)
+    setUser(current => ({ ...updatedUser, role: updatedUser.role ?? current?.role }))
   }, [])
 
   const value = useMemo(

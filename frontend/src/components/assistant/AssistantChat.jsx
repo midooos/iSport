@@ -113,7 +113,7 @@ export default function AssistantChat() {
 
   return (
     <>
-      <button ref={launcher} className="coach-launch" aria-label="Ouvrir l’assistant IA" aria-haspopup="dialog"
+      <button ref={launcher} className="coach-launch" aria-label="Ouvrir l’assistant iSport" aria-haspopup="dialog"
         aria-controls="coach" aria-expanded={open} hidden={open} onClick={show}>
         <Icon name="star" size={29} />
       </button>

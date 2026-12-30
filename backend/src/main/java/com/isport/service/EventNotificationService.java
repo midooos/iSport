@@ -20,6 +20,7 @@ import com.isport.repository.EventNotificationRepository;
 public class EventNotificationService {
 
     private final EventNotificationRepository repository;
+    @org.springframework.beans.factory.annotation.Autowired private com.isport.community.Community community;
 
     public EventNotificationService(EventNotificationRepository repository) {
         this.repository = repository;
@@ -34,6 +35,7 @@ public class EventNotificationService {
             if (participant.getId().equals(organizerId)) {
                 continue;
             }
+            if (!community.settings(participant.getId()).updates()) continue;
             repository.save(new EventNotification(participant, event, type, message, now));
         }
     }

@@ -28,9 +28,9 @@ export default function Navbar() {
             Événements
           </NavLink>
 
-          <NavLink to="/events/new">
-            Créer un événement
-          </NavLink>
+          <NavLink to="/players">Joueurs</NavLink>
+          <NavLink to="/venues">Terrains</NavLink>
+          {user?.role==='admin'&&<NavLink to="/admin">Admin</NavLink>}
         </nav>
 
         <div className="navbar__auth">

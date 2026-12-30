@@ -1,0 +1,715 @@
+.chat-page {
+  max-width: 50rem;
+  margin: auto;
+}
+.chat-page .chat__header {
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.chat-page .chat__header p {
+  font-size: 0.85rem;
+  color: var(--court);
+}
+.chat-page h1 {
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  overflow-wrap: anywhere;
+}
+.chat-page .chat__messages {
+  min-height: clamp(12rem, 37dvh, 25rem);
+  align-content: end;
+  align-content: safe end;
+}
+.chat-page .chat__message--mine {
+  background: var(--court-dark);
+  color: white;
+  border-bottom-right: 0.25rem;
+}
+.chat-page .chat__message--mine .chat__message-meta {
+  color: #d8ebdc;
+}
+.chat-page .chat__message:not(.chat__message--mine) {
+  border-bottom-left: 0.25rem;
+}
+.chat-page .chat__message-meta {
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  overflow-wrap: anywhere;
+}
+.chat-page .chat__composer textarea {
+  min-height: 3.6rem;
+  resize: none;
+}
+.chat-page .chat__composer-footer button {
+  border-radius: 2rem;
+  min-width: 7rem;
+}
+body:has(.chat-page) .coach-launch,
+body:has(.pilot input:focus, .pilot textarea:focus) .coach-launch {
+  display: none;
+}
+@media (min-width: 881px) {
+  .dashboard__toolbar .search .field {
+    display: grid;
+    gap: 0.3rem;
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+  .dashboard__toolbar .search {
+    min-width: 50%;
+    flex: 1;
+  }
+  .dashboard__toolbar .search .field select {
+    width: 100%;
+    min-width: 0;
+  }
+  .dashboard__toolbar .field label {
+    font-size: 0.88rem;
+  }
+  .dashboard__toolbar .dashboard__list-heading {
+    max-width: 38%;
+  }
+}
+@media (max-width: 370px) {
+  .navbar__inner .navbar__auth {
+    gap: 0.3rem;
+  }
+  .navbar .navbar__auth .btn {
+    padding: 0.6rem;
+    font-size: 0.7rem;
+  }
+  .navbar .home-brand {
+    font-size: 1.6rem;
+  }
+}
+@media (max-width: 550px) {
+  .pilot .slot .pilot-actions,
+  .pilot-settings > button,
+  .venue-editor button {
+    margin-right: 3rem;
+  }
+}
+/* iSport Tunisia — community & club spaces */
+.pilot,
+.player-profile {
+  --accent: #ffce50;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pilot h1,
+.pilot h2,
+.player-profile h1,
+.player-profile h2 {
+  font-family: var(--heading);
+  letter-spacing: -0.045em;
+}
+.pilot h2,
+.player-profile h2 {
+  font-weight: 850;
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+}
+.pilot p,
+.pilot small,
+.pilot label {
+  color: var(--ink-soft);
+}
+.pilot small,
+.player-cover small {
+  font-size: 0.86rem;
+}
+.pilot a,
+.player-profile a {
+  color: var(--court);
+  font-weight: 750;
+  text-underline-offset: 0.25em;
+}
+.pilot-cover,
+.player-cover {
+  position: relative;
+  isolation: isolate;
+  background: #07382c;
+  overflow: hidden;
+  min-height: 14rem;
+  display: flex;
+  align-items: center;
+  padding: clamp(1.4rem, 4vw, 3.4rem);
+  border-radius: 1.6rem;
+  gap: 1.5rem;
+  color: white;
+}
+.scene-football {
+  --photo: url(/home/football.webp);
+}
+.scene-tennis {
+  --photo: url(/home/tennis.webp);
+}
+.scene-padel {
+  --photo: url(/home/padel.webp);
+}
+.scene-basket {
+  --photo: url(/home/basket.webp);
+}
+.pilot-cover:before,
+.player-cover:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(96deg, #06372c 15%, #08372dcf 43%, #062d230e 96%),
+    var(--photo, url(/home/tennis.webp)) center 49% / cover;
+}
+.pilot-cover h1,
+.player-cover h1 {
+  color: white;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.1;
+  font-weight: 950;
+  font-style: italic;
+  margin: 0.35rem 0 0.55rem;
+}
+.pilot-cover p,
+.player-cover p {
+  color: #fcfaf6;
+  max-width: 34rem;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.pilot-cover small,
+.player-cover small,
+.venue-card > small,
+.admin-line small,
+.venue-heading small {
+  color: var(--accent);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.74rem;
+}
+.pilot-tabs,
+.pilot-actions,
+.pilot-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.pilot-tabs {
+  margin: 1.6rem 0;
+  gap: 0.35rem;
+  border-bottom: 1px solid #0e342329;
+}
+.pilot-tabs button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 1rem 1.2rem;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 700;
+  border-bottom: 3px solid transparent;
+}
+.pilot-tabs button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: #bd8510;
+}
+.pilot button:not(.pilot-flag, .pilot-tabs button),
+.pilot-entry a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.74rem 1.12rem;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  font-weight: 730;
+  background: var(--court-dark);
+  color: white;
+  cursor: pointer;
+  border: none;
+  border-radius: 999px;
+  transition:
+    background-color 0.16s,
+    box-shadow 0.16s;
+  min-height: 2.75rem;
+  max-width: 100%;
+}
+.pilot button.soft:not(.pilot-flag),
+.pilot .pilot-days button[aria-pressed="false"] {
+  background: #edf3ed;
+  color: var(--ink);
+}
+.pilot button:not(.pilot-flag, .pilot-tabs button):hover,
+.pilot .pilot-days button[aria-pressed="true"] {
+  color: var(--ink);
+  background: #ffcf55;
+}
+.pilot .pilot-actions h2 {
+  margin-right: auto;
+}
+.pilot :disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+.pilot-flag {
+  color: inherit;
+  border: 0;
+  padding: 0.5rem 0.3rem;
+  font: inherit;
+  font-size: 0.8rem;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pilot-search,
+.pilot-fields,
+.pilot-grid,
+.pilot-entry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+.pilot-search {
+  grid-template-columns: 1.6fr 1fr 1fr;
+  margin-bottom: 1.4rem;
+}
+.pilot-box,
+.player-profile .profile {
+  background: white;
+  box-shadow: var(--shadow);
+  border-radius: 1.4rem;
+  padding: clamp(1.15rem, 2.4vw, 2rem);
+  border: 1px solid #e3e8e0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.pilot-box > button,
+.pilot form > button,
+.pilot-box > .pilot-flag {
+  align-self: flex-start;
+}
+.pilot .pilot-box + .pilot-box:not(.pilot-grid article) {
+  margin-top: 1.1rem;
+}
+.pilot form,
+.pilot label {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
+}
+.pilot label,
+.pilot legend {
+  font-weight: 670;
+  font-size: 0.94rem;
+  color: var(--ink);
+  gap: 0.43rem;
+}
+.pilot form {
+  padding-block: 0.8rem;
+}
+.pilot input:not([type="checkbox"]),
+.pilot select,
+.pilot textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  border: 1px solid #c9d6cc;
+  border-radius: 0.8rem;
+  background: #fff;
+  color: var(--ink);
+  padding: 0.8rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  resize: vertical;
+}
+.pilot button:focus-visible,
+.pilot :is(input, select, textarea, summary):focus-visible {
+  outline: 3px solid #cd991e;
+  outline-offset: 2px;
+}
+.pilot fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.pilot-days {
+  margin: 0.65rem 0;
+}
+.pilot .switch-line {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.switch-line small {
+  display: block;
+  margin-top: 0.3rem;
+  font-weight: 440;
+}
+.switch-line input {
+  appearance: none;
+  width: 3rem;
+  height: 1.72rem;
+  flex: none;
+  background: #829189;
+  border-radius: 2rem;
+  cursor: pointer;
+  padding: 0.22rem;
+}
+.switch-line input:checked {
+  background: var(--court);
+}
+.switch-line input:before {
+  content: "";
+  display: block;
+  width: 1.28rem;
+  height: 1.28rem;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+.switch-line input:checked:before {
+  transform: translateX(1.28rem);
+}
+.pilot-dialog {
+  max-width: min(90vw, 30rem);
+  border: none;
+  padding: 1.6rem;
+  border-radius: 1.4rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.pilot-dialog::backdrop {
+  background: #02291fc2;
+}
+.pilot-ok,
+.pilot-error {
+  padding: 0.95rem 1.1rem;
+  border-radius: 1rem;
+  margin-bottom: 1rem;
+  background: var(--turf-bg);
+}
+.pilot p.pilot-error {
+  background: #ffe6dc;
+  color: #88260c;
+}
+.pilot .action-feedback {
+  position: sticky;
+  top: 6rem;
+  z-index: 3;
+}
+.player-profile {
+  max-width: 58rem;
+  margin: auto;
+}
+.player-cover .profile__avatar {
+  width: 6rem;
+  height: 6rem;
+  border: 4px solid #fff;
+  font-size: 2rem;
+  background: var(--gold);
+  color: var(--ink);
+  flex: none;
+}
+.player-profile .profile {
+  padding: clamp(1rem, 3vw, 2rem);
+  gap: 1.5rem;
+}
+.player-profile :is(.profile__activity, .profile__photo, .profile__section) {
+  margin: 0;
+}
+.player-profile .profile__stat {
+  padding: 1rem;
+  background: var(--chalk);
+  border-radius: 1rem;
+}
+.player-profile .profile__stats {
+  gap: 0.6rem;
+}
+.player-line,
+.venue-heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.player-line > span {
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  background: #fae79f;
+  font-size: 1.4rem;
+  font-weight: 850;
+  flex: none;
+  text-transform: uppercase;
+}
+.pilot-quick {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.65rem;
+}
+.pilot-needed,
+.pilot-live {
+  display: inline-flex;
+  vertical-align: middle;
+  font-size: 0.78rem;
+  font-weight: 750;
+  padding: 0.3rem 0.62rem;
+  background: #ffe8a0;
+  color: #674706;
+  border-radius: 2rem;
+  margin-left: 0.45rem;
+}
+.pilot-live {
+  background: var(--turf-bg);
+  color: #07583c;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pilot-live:before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #139664;
+}
+.chat__messages {
+  max-height: 48dvh;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+  overscroll-behavior: contain;
+  grid-template-columns: minmax(0, 1fr);
+}
+.chat__message {
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
+.chat__message--mine {
+  justify-self: end;
+}
+.chat__message p {
+  white-space: pre-wrap;
+}
+.pilot-entry {
+  margin: 1.3rem 0 2.3rem;
+}
+.pilot-entry a {
+  flex-direction: column;
+  align-items: start;
+  color: var(--ink);
+  padding: 1.35rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
+  text-decoration: none;
+  gap: 0.35rem;
+  position: relative;
+  overflow: hidden;
+}
+.pilot-entry a:after {
+  content: "";
+  width: 23%;
+  inset: 0 0 0 auto;
+  position: absolute;
+  background:
+    linear-gradient(to right, #fff, transparent),
+    url(/home/padel.webp) center/cover;
+}
+.pilot-entry a + a:after {
+  background-image:
+    linear-gradient(to right, #fff, transparent), url(/home/football.webp);
+}
+.pilot-entry a > * {
+  max-width: 78%;
+}
+.pilot-entry a:hover {
+  box-shadow: var(--shadow);
+  border-color: var(--court);
+}
+.pilot-entry b {
+  font: 850 1.2rem var(--heading);
+  letter-spacing: -0.045em;
+}
+.pilot-entry span {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.pilot details {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.pilot summary {
+  font-weight: 760;
+  cursor: pointer;
+  line-height: 1.5;
+  padding: 0.35rem 0;
+}
+.pilot summary::marker {
+  color: #ad790b;
+}
+.pilot details[open] > summary {
+  margin-bottom: 0.8rem;
+}
+.venue-card > img {
+  width: 100%;
+  aspect-ratio: 2.4;
+  object-fit: cover;
+  border-radius: 1rem;
+}
+.venue-heading img {
+  width: 6rem;
+  height: 5rem;
+  object-fit: cover;
+  border-radius: 0.85rem;
+}
+.venue-heading small,
+.admin-line small,
+.venue-card > small {
+  color: var(--court);
+}
+.slot,
+.admin-line {
+  border-top: 1px solid var(--line);
+  padding: 0.95rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.admin-line {
+  align-items: start;
+  flex-direction: column;
+}
+.admin-line blockquote {
+  margin: 0;
+  padding: 0.65rem 1rem;
+  border-left: 3px solid var(--gold);
+  background: var(--chalk);
+}
+.pilot-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.7rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+}
+.pilot-metrics div {
+  background: #fff;
+  padding: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+}
+.pilot-metrics b {
+  display: block;
+  color: var(--ink);
+  font: 850 1.55rem var(--heading);
+  letter-spacing: -0.04em;
+}
+.pilot-claim {
+  max-width: 32rem;
+  margin: 1rem auto;
+}
+@media (max-width: 1020px) {
+  .navbar__inner {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding-bottom: 0;
+  }
+  .navbar__links {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: center;
+    gap: 1rem;
+  }
+  .pilot .action-feedback {
+    top: 8.5rem;
+  }
+}
+@media (max-width: 720px) {
+  .pilot-grid,
+  .pilot-fields,
+  .pilot-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+  .pilot-search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .pilot-search > :first-child {
+    grid-column: 1/-1;
+  }
+  .pilot-tabs {
+    margin-block: 1rem;
+    gap: 0.4rem;
+    border: none;
+  }
+  .pilot-tabs button {
+    border-radius: 1rem;
+    padding: 0.55rem 0.65rem;
+    border: none;
+    background: white;
+    font-size: 0.85rem;
+  }
+  .pilot-tabs button[aria-pressed="true"] {
+    background: var(--gold);
+  }
+  .pilot-cover,
+  .player-cover {
+    min-height: 10.8rem;
+    gap: 0.9rem;
+    border-radius: 1.12rem;
+  }
+  .player-cover .profile__avatar {
+    width: 4.4rem;
+    height: 4.4rem;
+  }
+  .pilot-entry a {
+    padding: 1.05rem;
+  }
+  .pilot-entry b {
+    font-size: 1.07rem;
+  }
+  .pilot-entry span {
+    font-size: 0.85rem;
+  }
+  .pilot-cover:before,
+  .player-cover:before {
+    background:
+      linear-gradient(95deg, #04291dfc, #062d2378),
+      var(--photo, url(/home/tennis.webp)) center/cover;
+  }
+  .pilot-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .navbar__links {
+    font-size: 0.85rem;
+    gap: 1rem;
+  }
+}
+@media (max-width: 400px) {
+  .navbar__links {
+    gap: 0.65rem;
+    font-size: 0.77rem;
+  }
+  .pilot-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pilot-tabs button {
+    padding: 0.65rem 0.54rem;
+  }
+}

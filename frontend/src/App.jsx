@@ -13,6 +13,9 @@ import EventHistory from "./pages/EventHistory.jsx";
 import Assistant from "./pages/Assistant.jsx";
 import Register from "./pages/Register.jsx";
 
+import Players from './pro/Players'
+import Venues from './pro/Venues'
+import Admin from './pro/Admin'
 function NotFound() {
   return (
     <>
@@ -80,6 +83,9 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/players" element={<ProtectedRoute><Players/></ProtectedRoute>}/>
+          <Route path="/venues" element={<ProtectedRoute><Venues/></ProtectedRoute>}/>
+          <Route path="/admin" element={<ProtectedRoute><Admin/></ProtectedRoute>}/>
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
