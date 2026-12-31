@@ -1,3 +1,4 @@
+import { fold } from "./discover";
 import { getToken } from "../services/api.js";
 import { useState, useEffect } from "react";
 import { Panel, Sport, Report, Tabs } from "./Common";
@@ -28,14 +29,18 @@ function VenuePhoto({ venue }) {
     if (!venue.photo) return;
     let src;
     const request = new AbortController();
-    fetch(path, { headers: { Authorization: "Bearer " + getToken() }, signal: request.signal })
-      .then(r => r.ok ? r.blob() : null)
-      .then(blob => {
+    fetch(path, {
+      headers: { Authorization: "Bearer " + getToken() },
+      signal: request.signal,
+    })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((blob) => {
         if (blob && !request.signal.aborted) {
           src = URL.createObjectURL(blob);
           setUrl(src);
         }
-      }).catch(() => {});
+      })
+      .catch(() => {});
     return () => {
       request.abort();
       if (src) URL.revokeObjectURL(src);
@@ -217,6 +222,7 @@ function Manage({ v, data, act, busy }) {
               </>
             )}
           </div>
+          {pro && <WeekReport venue={v} now={data.now} />}
           <details>
             <summary>Tarif et promotion</summary>
             <form onSubmit={save}>
@@ -367,7 +373,10 @@ export default function Venues() {
   const [tab, choose] = useState("Réserver"),
     [town, city] = useState(""),
     [sport, pick] = useState(""),
-    [when, date] = useState("");
+    [when, date] = useState(""),
+    [limit, budget] = useState(""),
+    [after, hour] = useState(""),
+    [free, onlyFree] = useState(false);
   const { data, busy, status, act } = usePanel("venues");
   function submit(e) {
     e.preventDefault();
@@ -380,25 +389,36 @@ export default function Venues() {
       if (ok) form.reset();
     });
   }
-  const places = data?.places.filter((v) =>
-    tab === "Mon club"
-      ? v.own
-      : tab === "Mes réservations"
-        ? v.slots.some((s) => s.mine)
-        : v.status === "active" &&
-          (!sport || v.sport === sport) &&
-          (v.name + " " + v.location)
-            .toLowerCase()
-            .includes(town.toLowerCase().trim()) &&
-          (!when ||
-            v.slots.some(
-              (s) =>
-                s.start.startsWith(when) &&
-                s.start > data.now &&
-                !s.reserved &&
-                !s.closed,
-            )),
-  );
+  const filtering = !!(town || sport || when || after || limit || free);
+  const reset = () => {
+    city("");
+    pick("");
+    date("");
+    hour("");
+    budget("");
+    onlyFree(false);
+  };
+  const available = (slot) =>
+    slot.start > data.now &&
+    !slot.closed &&
+    slot.start.startsWith(when) &&
+    (!after || slot.start.slice(11, 16) >= after) &&
+    (!limit || slot.price <= Number(limit)) &&
+    (!free || !slot.reserved);
+  const places = data?.places.filter((v) => {
+    if (tab === "Mon club") return v.own;
+    if (tab === "Mes réservations") return v.slots.some((slot) => slot.mine);
+    const description = fold([v.name, v.location, v.sport].join(" "));
+    return (
+      v.status === "active" &&
+      (!sport || v.sport === sport) &&
+      fold(town)
+        .split(/\s+/)
+        .every((term) => description.includes(term)) &&
+      (!(when || after || limit || free) ||
+        v.slots.some((slot) => available(slot) && !slot.reserved))
+    );
+  });
   return (
     <div className="pilot">
       <Panel title="Terrains" eyebrow="Clubs partenaires" picture="padel">
@@ -428,6 +448,46 @@ export default function Venues() {
               onChange={(e) => date(e.target.value)}
             />
           </div>
+          <div className="pilot-search">
+            <label>
+              À partir de
+              <input
+                type="time"
+                value={after}
+                onChange={(e) => hour(e.target.value)}
+              />
+            </label>
+            <label>
+              Budget par créneau (DT)
+              <input
+                type="number"
+                placeholder="Sans plafond"
+                min="1"
+                value={limit}
+                onChange={(e) => budget(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className={free ? "" : "soft"}
+              aria-pressed={free}
+              onClick={() => onlyFree(!free)}
+            >
+              Créneaux libres
+            </button>
+          </div>
+          {data && (
+            <div className="match-result">
+              <h2 aria-live="polite">
+                {places.length} terrain{places.length === 1 ? "" : "s"}
+              </h2>
+              {filtering && (
+                <button className="soft" type="button" onClick={reset}>
+                  Effacer les filtres
+                </button>
+              )}
+            </div>
+          )}
           {data?.sponsors.map((x) => (
             <div className="pilot-ok" key={x.id}>
               <b>Partenaire · {x.name}</b> — {x.label}
@@ -478,7 +538,9 @@ export default function Venues() {
             <article className="pilot-box">
               <h2>
                 {tab === "Réserver"
-                  ? "Aucun terrain disponible pour le moment"
+                  ? filtering
+                    ? "Aucun terrain pour ces critères"
+                    : "Aucun terrain disponible pour le moment"
                   : "Aucune réservation pour le moment"}
               </h2>
               {tab === "Réserver" ? (
@@ -516,11 +578,7 @@ export default function Venues() {
                 <Slots
                   place={v}
                   items={v.slots.filter((x) =>
-                    tab === "Mes réservations"
-                      ? x.mine
-                      : x.start > data.now &&
-                        !x.closed &&
-                        x.start.startsWith(when),
+                    tab === "Mes réservations" ? x.mine : available(x),
                   )}
                   act={act}
                   busy={busy}
@@ -533,5 +591,46 @@ export default function Venues() {
         </>
       )}
     </div>
+  );
+}
+
+function WeekReport({ venue, now }) {
+  const end = new Date(now);
+  end.setDate(end.getDate() + 7);
+  const slots = venue.slots.filter(
+    (s) => !s.closed && s.start > now && new Date(s.start) < end,
+  );
+  if (!slots.length)
+    return <p>Ouvre des créneaux pour suivre tes sept prochains jours.</p>;
+  const free = slots
+    .filter((s) => !s.reserved)
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const amount = free.reduce((n, s) => n + Number(s.price), 0);
+  return (
+    <section className="venue-week">
+      <h3>Les 7 prochains jours</h3>
+      <p>
+        {slots.length - free.length} sur {slots.length} créneaux réservés.
+      </p>
+      <progress
+        aria-label="Créneaux réservés sur sept jours"
+        max={slots.length}
+        value={slots.length - free.length}
+      />
+      {free.length ? (
+        <>
+          <p>
+            Prochaine disponibilité le {dateTime(free[0].start)} ·{" "}
+            {free[0].price} DT.
+          </p>
+          <small>
+            Valeur des créneaux encore libres au tarif affiché : {amount} DT.
+            Cette estimation exclut les règlements reçus.
+          </small>
+        </>
+      ) : (
+        <p>Tous les créneaux proposés sont réservés.</p>
+      )}
+    </section>
   );
 }

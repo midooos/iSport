@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../app.dart';
 import '../widgets/profile_photo.dart';
+import '../widgets/sport_settings.dart';
 
 enum _ProfileStatus { loading, ready, error }
 
@@ -242,6 +243,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
+              const SportSettings(),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 icon: const Icon(Icons.insights),

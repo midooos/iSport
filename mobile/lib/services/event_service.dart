@@ -18,6 +18,16 @@ class EventService {
   EventService(this._api);
 
   final ApiClient _api;
+  Future<Set<int>> saved({int? id, bool? value}) async {
+    final data = id == null
+        ? await _api.get('/api/saved')
+        : await _api.put('/api/saved/$id', body: {'saved': value});
+    if (data is! List || data.any((v) => v is! int)) {
+      throw ApiException('Liste des favoris invalide.');
+    }
+    return data.cast<int>().toSet();
+  }
+
   late final notifications = NotificationService(_api);
 
   Future<List<PublicEvent>> publicEvents(String? sport) async {

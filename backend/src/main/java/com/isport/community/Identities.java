@@ -120,7 +120,7 @@ public class Identities {
         return state(uid);
     }
 
-    private String digest(String value) {
+    String digest(String value) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(secret);
@@ -128,7 +128,7 @@ public class Identities {
         } catch (java.security.GeneralSecurityException ex) { throw new IllegalStateException(ex); }
     }
 
-    private void charge(String bucket, int max, long interval, long now) {
+    void charge(String bucket, int max, long interval, long now) {
         var rows = db.query("select last_sent,daily_count from identity_mail_limits where bucket=? for update",
                 (r,i) -> new long[]{r.getLong(1),r.getLong(2)},bucket);
         if (rows.isEmpty()) {

@@ -204,7 +204,13 @@ export default function Players() {
             ? p.outgoing === "pending" || p.incoming === "pending"
             : (!sport || sport === p.sport) &&
               (!level || level === p.level) &&
-              clean(p.login + " " + (p.city || "")).includes(clean(q))),
+              clean(q)
+                .split(/\s+/)
+                .every((term) =>
+                  clean([p.login, p.city, p.sport, p.level].join(" ")).includes(
+                    term,
+                  ),
+                )),
   );
   const action = (p, key, text, soft = false) => (
     <button
@@ -234,7 +240,7 @@ export default function Players() {
         <div className="pilot-search">
           <input
             aria-label="Ville ou pseudo"
-            placeholder="Ville ou pseudo"
+            placeholder="Ville, sport ou pseudo"
             value={q}
             onChange={(e) => search(e.target.value)}
           />
@@ -252,6 +258,26 @@ export default function Players() {
         </div>
       )}
       {status}
+      {tab === "Découvrir" && items && (
+        <div className="match-result">
+          <h2 aria-live="polite">
+            {items.length} joueur{items.length === 1 ? "" : "s"}
+          </h2>
+          {(q || sport || level) && (
+            <button
+              className="soft"
+              type="button"
+              onClick={() => {
+                pick("");
+                levelPick("");
+                search("");
+              }}
+            >
+              Effacer les filtres
+            </button>
+          )}
+        </div>
+      )}
       {items?.length === 0 && (
         <div className="pilot-box">
           <h2>

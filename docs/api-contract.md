@@ -155,6 +155,16 @@ Règles de validation : email valide, mot de passe de 8 caractères minimum, con
 - `400` : un champ est invalide (le message dit lequel)
 - `409` : email ou nom d'utilisateur déjà utilisé
 
+Lorsque le relais d’e-mail est activé, le serveur renvoie `202` avec `challenge`, `expiresIn` (600 secondes) et `retryIn` (60 secondes) au lieu de créer immédiatement le compte. Un nouvel envoi remplace la demande précédente. Les limites de fréquence donnent `429` et une défaillance du relais `503`. Le client ne persiste ni le mot de passe ni le défi.
+
+### POST /api/auth/register/verify (public)
+
+Envoyer `challenge` et `code` (chaîne de six chiffres). Un code correct crée le compte une seule fois et renvoie `201` avec son profil sans jeton de session. La connexion reste séparée. Un code incorrect, épuisé, expiré ou déjà consommé donne `400`. Après cinq essais, demander un nouveau code.
+
+### GET /api/saved et PUT /api/saved/{eventId} (connecté)
+
+La lecture renvoie un tableau d’identifiants des favoris à venir, sans les rencontres annulées. Pour ajouter ou retirer un favori, envoyer le booléen `saved` dans un objet JSON. La réponse contient la liste actualisée du compte connecté. Un ajout sur un événement indisponible donne `404`. Enregistrer une rencontre ne réserve aucune place.
+
 ### POST /api/auth/login (public) : US-03
 
 Corps : `{ "email": "mohamed@mail.com", "password": "motdepasse1" }`

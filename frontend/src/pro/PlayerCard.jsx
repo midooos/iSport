@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ProfileAvatar } from "../components/ProfilePhoto";
-import { fetchUpcomingEvents } from "../services/eventApi";
+
 import { days, dateTime } from "./usePanel";
 import { call, live } from "./api";
 import "./player-card.css";
@@ -209,26 +209,7 @@ export function PlayerCard({ user, edit, identity }) {
   );
 }
 
-export function NextMatch({ uid }) {
-  const [match, set] = useState();
-  useEffect(() => {
-    let active = true;
-    fetchUpcomingEvents()
-      .then((rows) => {
-        if (active)
-          set(
-            rows.find((row) => row.joinedByMe || row.organizerId === uid) ||
-              null,
-          );
-      })
-      .catch(() => {
-        if (active) set(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [uid]);
-  if (match === undefined || match === false) return null;
+export function NextMatch({ match }) {
   return (
     <Link className="next-match" to={match ? "/events/" + match.id : "/"}>
       <div>

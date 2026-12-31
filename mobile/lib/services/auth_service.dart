@@ -35,8 +35,36 @@ class AuthService {
     required String password,
     required String confirmPassword,
   }) async {
+    final data = await startSignup(
+      login: login,
+      email: email,
+      password: password,
+      confirmPassword: confirmPassword,
+    );
+    if (data.containsKey('challenge')) {
+      throw ApiException('Un code est nécessaire pour confirmer ton compte.');
+    }
+    return User.fromJson(data);
+  }
+
+  Future<User> verifySignup(String challenge, String code) async {
+    final data = await _api.post(
+      '/api/auth/register/verify',
+      body: {'challenge': challenge, 'code': code},
+    );
+    if (data is! Map<String, dynamic>) throw ApiException('Réponse invalide.');
+    return User.fromJson(data);
+  }
+
+  Future<Map<String, dynamic>> startSignup({
+    required String login,
+    required String email,
+    required String password,
+    required String confirmPassword,
+  }) async {
     final data = await _api.post(
       '/api/auth/register',
+      deadline: const Duration(seconds: 55),
       body: {
         'login': login.trim(),
         'email': email.trim(),
@@ -47,7 +75,7 @@ class AuthService {
     if (data is! Map<String, dynamic>) {
       throw ApiException('La réponse du serveur est invalide.');
     }
-    return User.fromJson(data);
+    return data;
   }
 
   Future<void> logout() => _api.tokenStorage.clear();

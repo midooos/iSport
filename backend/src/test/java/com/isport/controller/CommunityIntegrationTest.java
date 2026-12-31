@@ -53,6 +53,18 @@ class CommunityIntegrationTest {
         db.update("insert into community_admin(slot,uid) values(1,?)",admin.getId());
     }
 
+    @Test void savedGamesArePrivateAndDoNotRegisterYou() throws Exception {
+        var path="/api/saved/"+game.getId();
+        mvc.perform(get("/api/saved")).andExpect(status().isUnauthorized());
+        for(int i=0;i<2;i++) as(other,put(path),Map.of("saved",true))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0]").value(game.getId()));
+        as(player,get("/api/saved"),null).andExpect(jsonPath("$.length()").value(0));
+        org.junit.jupiter.api.Assertions.assertFalse(game.getParticipants().contains(other));
+        as(other,put(path),Map.of("saved",false)).andExpect(jsonPath("$.length()").value(0));
+        as(other,put("/api/saved/0"),Map.of("saved",true)).andExpect(status().isNotFound());
+    }
+
     private User user(){
         String name="test"+UUID.randomUUID().toString().substring(0,10);
         return users.save(new User(name,name+"@example.invalid","hash"));

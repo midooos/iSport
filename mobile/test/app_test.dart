@@ -44,6 +44,7 @@ Map<String, Object?> event(
 /// Faux back : répond à /api/auth/login et /api/events comme le vrai.
 class FakeBackend {
   final requests = <http.Request>[];
+  bool codeNeeded = false;
   bool tokenExpired = false;
   bool profileUnavailable = false;
   bool conflict = false;
@@ -69,6 +70,13 @@ class FakeBackend {
 
   Future<http.Response> handle(http.Request request) async {
     requests.add(request);
+    if (request.url.path == '/api/saved') return jsonResponse([], 200);
+    if (request.url.path == '/api/saved/1') {
+      return jsonResponse(
+        jsonDecode(request.body)['saved'] == true ? [1] : [],
+        200,
+      );
+    }
     if (request.url.path == '/api/events/messages/unread') {
       return jsonResponse([
         if (unreadMessages > 0)
@@ -156,7 +164,39 @@ class FakeBackend {
         'user': {'id': 1, 'login': 'demo', 'email': body['email']},
       }, 200);
     }
+    if (request.url.path == '/api/auth/register/verify') {
+      if (jsonDecode(request.body)['code'] != '000123') {
+        return jsonResponse({'message': 'Code incorrect'}, 400);
+      }
+      return jsonResponse({
+        'id': 2,
+        'login': 'nouveau',
+        'email': 'nouveau@isport.com',
+      }, 201);
+    }
+    if (request.url.path == '/api/settings') {
+      final prefs = {
+        'city': 'Tunis',
+        'sport': 'Padel',
+        'level': 'Loisir',
+        'days': [2],
+        'hour': '19:00',
+        'bio': '',
+        'visible': false,
+        'matches': false,
+        'updates': true,
+        'messages': true,
+        'social': true,
+      };
+      return jsonResponse(
+        request.method == 'PUT' ? jsonDecode(request.body) : prefs,
+        200,
+      );
+    }
     if (request.url.path == '/api/auth/register') {
+      if (codeNeeded) {
+        return jsonResponse({'challenge': 'test-only', 'retryIn': 60}, 202);
+      }
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       if (body['confirmPassword'] != body['password']) {
         return jsonResponse({
@@ -236,6 +276,13 @@ class FakeBackend {
 }
 
 void main() {
+  Future<void> press(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
   late FakeBackend backend;
 
   Future<void> startApp(
@@ -397,6 +444,8 @@ void main() {
     expect(find.text('Foot à 5'), findsOneWidget);
     expect(find.text('8 places restantes'), findsOneWidget);
     expect(find.text('Inscrit'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -340));
+    await tester.pumpAndSettle();
     expect(find.text('Basket 3x3'), findsOneWidget);
     expect(find.text('Complet'), findsOneWidget);
   });
@@ -538,6 +587,58 @@ void main() {
     expect(find.text('Foot à 5'), findsOneWidget);
   });
 
+  testWidgets('inscription en attente du code, sans connexion automatique', (
+    tester,
+  ) async {
+    await startApp(tester);
+    backend.codeNeeded = true;
+    await tester.tap(find.byKey(const Key('login-register')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('register-login')), 'nouveau');
+    await tester.enterText(
+      find.byKey(const Key('register-email')),
+      'nouveau@isport.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-password')),
+      'motdepasse1',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-confirm-password')),
+      'motdepasse1',
+    );
+    await tester.tap(find.byKey(const Key('register-submit')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('signup-code')), '123456');
+    await press(tester, find.byKey(const Key('signup-verify')));
+    expect(find.text('Code incorrect'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('signup-code')), '000123');
+    await press(tester, find.byKey(const Key('signup-verify')));
+    expect(find.text('Connexion'), findsOneWidget);
+    expect(
+      backend.requests.where((r) => r.url.path == '/api/auth/login'),
+      isEmpty,
+    );
+  });
+  testWidgets('préférences de profil et conservation des autres réglages', (
+    tester,
+  ) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+    await press(tester, find.byTooltip('Mon profil'));
+    await press(tester, find.text('Profil sportif'));
+    await press(tester, find.text('Messages'));
+    await press(tester, find.text('Enregistrer mes préférences'));
+    final data = jsonDecode(
+      backend.requests
+          .lastWhere((r) => r.method == 'PUT' && r.url.path == '/api/settings')
+          .body,
+    );
+    expect(data['messages'], false);
+    expect(data['city'], 'Tunis');
+    expect(data['days'], [2]);
+  });
+
   testWidgets('le filtre par sport recharge la liste depuis le back', (
     tester,
   ) async {
@@ -558,10 +659,34 @@ void main() {
     await tester.tap(tennis);
     await tester.pumpAndSettle();
 
+    expect(find.text('Basket 3x3'), findsOneWidget);
+    expect(find.text('Foot à 5'), findsNothing);
+    final basket = find.widgetWithText(ChoiceChip, 'Basketball');
+    await tester.ensureVisible(basket);
+    await tester.pumpAndSettle();
+    await tester.tap(basket);
+    await tester.pumpAndSettle();
     expect(find.text('Aucun événement à venir pour ce sport.'), findsOneWidget);
     await tester.tap(find.text('Voir tous les sports'));
     await tester.pumpAndSettle();
     expect(find.text('2 événements'), findsOneWidget);
+  });
+
+  testWidgets('favoris privés et recherche multi-termes', (tester) async {
+    await startApp(tester, savedToken: 'jwt-ok');
+    await press(tester, find.byTooltip('Ajouter aux favoris').first);
+    expect(find.byTooltip('Retirer des favoris'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 980));
+    await tester.pumpAndSettle();
+    await press(tester, find.text('Favoris'));
+    expect(find.text('Basket 3x3'), findsNothing);
+    expect(find.text('Foot à 5'), findsOneWidget);
+    await press(tester, find.byTooltip('Filtrer par date et lieu'));
+    await tester.enterText(find.byType(TextField), 'FOOT stade');
+    await press(tester, find.text('Rechercher'));
+    expect(find.text('Foot à 5'), findsOneWidget);
+    await press(tester, find.byTooltip('Retirer des favoris'));
+    expect(find.text('Aucune rencontre pour ces filtres.'), findsOneWidget);
   });
 
   testWidgets('filtrer par lieu et réinitialiser', (tester) async {
@@ -575,20 +700,14 @@ void main() {
     Uri lastSearch() => backend.requests
         .lastWhere((request) => request.url.path == '/api/events')
         .url;
-    expect(lastSearch().queryParameters['location'], 'Lac 2');
+    // Les termes libres sont cherchés dans la liste, au-delà du seul lieu.
+    expect(lastSearch().queryParameters.containsKey('location'), isFalse);
     expect(find.text('Aucune rencontre pour ces filtres.'), findsOneWidget);
     await tester.tap(find.text('Effacer les filtres'));
     await tester.pumpAndSettle();
     expect(lastSearch().hasQuery, isFalse);
     expect(find.text('Foot à 5'), findsOneWidget);
   });
-
-  Future<void> press(WidgetTester tester, Finder target) async {
-    await tester.ensureVisible(target);
-    await tester.pumpAndSettle();
-    await tester.tap(target);
-    await tester.pumpAndSettle();
-  }
 
   testWidgets('le chat reste masqué sur une rencontre non rejointe', (
     tester,
@@ -676,8 +795,12 @@ void main() {
     tester,
   ) async {
     await startApp(tester, savedToken: 'jwt-ok');
+    await tester.drag(find.byType(ListView), const Offset(0, -320));
+    await tester.pumpAndSettle();
     final full = find.widgetWithText(FilledButton, 'Rejoindre');
     expect(tester.widget<FilledButton>(full).onPressed, isNull);
+    await tester.ensureVisible(find.text('Quitter'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Quitter'));
     await tester.pumpAndSettle();
     expect(find.text('9 places restantes'), findsOneWidget);

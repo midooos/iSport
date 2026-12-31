@@ -81,3 +81,18 @@ create table if not exists identity_mail_limits (
     last_sent bigint not null,
     daily_count integer not null
 );
+
+create table if not exists signup_requests (
+    challenge varchar(64) primary key,
+    email varchar(255) not null unique,
+    login varchar(50) not null,
+    password_hash varchar(255) not null,
+    pin_hash varchar(64) not null,
+    expires_at bigint not null,
+    attempts integer not null default 0
+);
+create table if not exists saved_matches (
+    uid bigint not null references users(id) on delete cascade,
+    event_id bigint not null references events(id) on delete cascade,
+    primary key (uid,event_id)
+);

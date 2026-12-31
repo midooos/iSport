@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
-import { PlayerCard, NextMatch } from "../pro/PlayerCard";
+import { ProfileMatches } from "../pro/Discovery";
+import { PlayerCard } from "../pro/PlayerCard";
 import { Verification } from "../pro/Identity";
 import { useOptions } from "../pro/useIdentity";
 import { call } from "../pro/api";
@@ -197,7 +198,7 @@ export default function Profile() {
         )}
         {tab === "Vue d’ensemble" && (
           <>
-            <NextMatch uid={user.id} />
+              <ProfileMatches uid={user.id} edit={openTab} />
             <div className="account-line">
               <span>{user.email}</span>
               <button

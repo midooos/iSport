@@ -8,6 +8,16 @@ class ProfileService {
 
   final ApiClient _api;
 
+  Future<Map<String, dynamic>> settings([Map<String, dynamic>? patch]) async {
+    final data = patch == null
+        ? await _api.get('/api/settings')
+        : await _api.put('/api/settings', body: patch);
+    if (data is! Map<String, dynamic>) {
+      throw ApiException('Préférences invalides.');
+    }
+    return data;
+  }
+
   static const photoLimit = 5 * 1024 * 1024;
   static const _photoPath = '/api/users/me/photo';
 

@@ -29,7 +29,70 @@ class _EventsScreenState extends State<EventsScreen> {
   DateTime? _date;
   String _location = '';
   int? _pendingId;
-  bool get _filtered => _date != null || _location.isNotEmpty;
+  final _selected = <String>{};
+  Set<int>? _saved;
+  bool _updating = false;
+  int _saveRevision = 0;
+  bool _openOnly = false, _agenda = false, _favorites = false, _evening = false;
+  bool get _filtered =>
+      _date != null ||
+      _location.isNotEmpty ||
+      _openOnly ||
+      _agenda ||
+      _favorites ||
+      _evening ||
+      _selected.length > 1;
+  static String _fold(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp('[éèêë]'), 'e')
+      .replaceAll(RegExp('[àâä]'), 'a')
+      .replaceAll(RegExp('[ïî]'), 'i')
+      .replaceAll(RegExp('[ôö]'), 'o')
+      .replaceAll(RegExp('[ûùü]'), 'u')
+      .replaceAll('ç', 'c');
+  List<Event> _visible() {
+    final words = _fold(_location).split(RegExp(r'\s+'));
+    return _events.where((e) {
+      if (_selected.isNotEmpty && !_selected.contains(e.sport)) return false;
+      if (_evening && e.startsAt.hour < 18) return false;
+      if (_openOnly && (e.isFull || e.remainingPlaces == 0)) return false;
+      if (_favorites && !(_saved?.contains(e.id) ?? false)) return false;
+      if (_agenda &&
+          !e.joined &&
+          (_user == null || e.organizerId != _user!.id)) {
+        return false;
+      }
+      final alias = e.sport == 'Running'
+          ? 'course jogging footing'
+          : e.sport == 'Football'
+          ? 'soccer'
+          : e.sport == 'Volley-ball'
+          ? 'volleyball'
+          : '';
+      final haystack = _fold(
+        [e.sport, e.location, e.title, e.organizerLogin ?? '', alias].join(' '),
+      );
+      return words.every(haystack.contains);
+    }).toList();
+  }
+
+  Future<void> _loadSaved([int? id]) async {
+    if (_updating) return;
+    final request = ++_saveRevision;
+    if (id != null) _updating = true;
+    try {
+      final next = await Services.of(context).events
+          .saved(id: id, value: !(_saved?.contains(id) ?? false));
+      if (mounted && request == _saveRevision) setState(() => _saved = next);
+    } on ApiException catch (e) {
+      if (mounted && id != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (id != null) _updating = false;
+    }
+  }
 
   // Numéro de la dernière demande : si l'utilisateur change de sport pendant un chargement,
   // on ignore l'ancienne réponse pour ne pas afficher la mauvaise liste.
@@ -70,6 +133,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> _load({bool showSpinner = true}) async {
     if (!mounted) return;
+    if (!showSpinner || _saved == null) _loadSaved();
     final request = ++_request;
     if (showSpinner) {
       setState(() {
@@ -80,7 +144,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
     try {
       final events = await Services.of(context).events
-          .fetchUpcoming(sport: _sport, date: _date, location: _location);
+          .fetchUpcoming(sport: _sport, date: _date);
       if (!mounted || request != _request) return;
       setState(() {
         _events = events;
@@ -155,7 +219,9 @@ class _EventsScreenState extends State<EventsScreen> {
   void _clearFilters() {
     _date = null;
     _location = '';
+    _selected.clear();
     _sport = '';
+    _agenda = _evening = _openOnly = _favorites = false;
     _load();
   }
 
@@ -171,8 +237,14 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 
   void _selectSport(String sport) {
-    if (sport == _sport) return;
-    setState(() => _sport = sport);
+    setState(() {
+      if (sport.isEmpty) {
+        _selected.clear();
+      } else if (!_selected.add(sport)) {
+        _selected.remove(sport);
+      }
+      _sport = _selected.length == 1 ? _selected.single : '';
+    });
     _load();
   }
 
@@ -180,6 +252,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final shown = _visible();
     return Scaffold(
       appBar: AppBar(
         title: const Wordmark(),
@@ -218,15 +291,17 @@ class _EventsScreenState extends State<EventsScreen> {
             child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
-              itemCount: 1 + (_status == _Status.ready ? _events.length : 0),
+              itemCount: 1 + (_status == _Status.ready ? shown.length : 0),
               itemBuilder: (context, index) {
-                if (index == 0) return _header();
-                final event = _events[index - 1];
+                if (index == 0) return _header(shown.length);
+                final event = shown[index - 1];
                 return Padding(
                   key: ValueKey(event.id),
                   padding: const EdgeInsets.only(bottom: 12),
                   child: EventCard(
                     event: event,
+                    saved: _saved?.contains(event.id) ?? false,
+                    onSave: _saved == null ? null : () => _loadSaved(event.id),
                     busy: _pendingId == event.id,
                     onParticipation: _pendingId != null
                         ? null
@@ -246,8 +321,7 @@ class _EventsScreenState extends State<EventsScreen> {
     );
   }
 
-  Widget _header() {
-    final count = _events.length;
+  Widget _header(int count) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -276,7 +350,36 @@ class _EventsScreenState extends State<EventsScreen> {
             ),
           ],
         ),
-        _SportFilter(selected: _sport, onSelected: _selectSport),
+        _SportFilter(selected: _selected, onSelected: _selectSport),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            spacing: 7,
+            children: [
+              if (_saved != null)
+                FilterChip(
+                  label: const Text('Favoris'),
+                  selected: _favorites,
+                  onSelected: (v) => setState(() => _favorites = v),
+                ),
+              FilterChip(
+                label: const Text('Mon agenda'),
+                selected: _agenda,
+                onSelected: (v) => setState(() => _agenda = v),
+              ),
+              FilterChip(
+                label: const Text('Places libres'),
+                selected: _openOnly,
+                onSelected: (v) => setState(() => _openOnly = v),
+              ),
+              FilterChip(
+                label: const Text('Dès 18 h'),
+                selected: _evening,
+                onSelected: (v) => setState(() => _evening = v),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 7),
         if (_status == _Status.loading)
           const LinearProgressIndicator()
@@ -369,14 +472,17 @@ class _FiltersState extends State<_Filters> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Date et lieu'),
+      title: const Text('Trouver une rencontre'),
       scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
             controller: _location,
-            decoration: const InputDecoration(labelText: 'Ville ou lieu'),
+            decoration: const InputDecoration(
+              labelText: 'Sport, ville ou joueur',
+              hintText: 'Ex. foot Ariana',
+            ),
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _apply(),
           ),
@@ -408,7 +514,7 @@ class _FiltersState extends State<_Filters> {
 class _SportFilter extends StatelessWidget {
   const _SportFilter({required this.selected, required this.onSelected});
 
-  final String selected;
+  final Set<String> selected;
   final ValueChanged<String> onSelected;
 
   @override
@@ -424,7 +530,9 @@ class _SportFilter extends StatelessWidget {
           for (final sport in options)
             ChoiceChip(
               label: Text(sport.isEmpty ? 'Tous les sports' : sport),
-              selected: sport == selected,
+              selected: sport.isEmpty
+                  ? selected.isEmpty
+                  : selected.contains(sport),
               onSelected: (_) => onSelected(sport),
             ),
         ],

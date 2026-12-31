@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Card from "../components/Card.jsx";
 import Badge from "../components/Badge.jsx";
-import Input from "../components/Input.jsx";
+import {Discover,Bookmark} from "../pro/Discovery";
+import {useDiscovery} from "../pro/useDiscovery";
 import Button from "../components/Button.jsx";
 import Welcome from "../components/Welcome.jsx";
 import { useAuth } from "../context/useAuth.js";
@@ -17,16 +18,11 @@ import {
     leaveEvent
 } from "../services/eventApi.js";
 
-import { SPORTS } from "../utils/sports.js";
+
 import { Arrow, Pin } from "../components/HomeIllustrations.jsx";
 
 
-function normalizeSearch(value) {
-    return value
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-}
+
 
 
 // ======================================
@@ -97,6 +93,7 @@ function EventCard(props) {
 
 
             <div className="event__status">
+                <Bookmark event={event} model={props.model} />
 
                 {/* Afficher le nombre de places restantes */}
 
@@ -234,12 +231,8 @@ function Dashboard() {
     // L'état du chargement
     const [status, setStatus] = useState("loading");
 
-    // Le sport choisi dans le filtre ("" = tous les sports)
-    const [sport, setSport] = useState("");
-
-    // Les filtres supplémentaires de la recherche
-    const [date, setDate] = useState("");
-    const [locationFilter, setLocationFilter] = useState("");
+    const model = useDiscovery(user,events,location.search);
+    const {filteredEvents, isFiltering, resetFilters} = model;
 
     // Message d'erreur de chargement
     const [loadError, setLoadError] = useState("");
@@ -254,19 +247,13 @@ function Dashboard() {
 
 
     // ======================================
-    // 4. RECUPERER LES EVENEMENTS (FILTRES PAR SPORT)
-    // ======================================
-
-    // Rechargé à chaque changement de sport : le filtre est fait par le back
-    // (GET /api/events?sport=...)
+    // Une seule liste pour toutes les combinaisons de filtres.
     useEffect(function() {
 
         if (!user) {
             return;
         }
 
-        // Si l'utilisateur change de sport avant la fin du chargement,
-        // on ignore l'ancienne réponse pour ne pas afficher la mauvaise liste
         let ignore = false;
 
         async function getEvents() {
@@ -276,7 +263,7 @@ function Dashboard() {
 
             try {
 
-                const data = await fetchUpcomingEvents(sport);
+                const data = await fetchUpcomingEvents();
 
                 if (ignore === false) {
 
@@ -316,40 +303,8 @@ function Dashboard() {
             ignore = true;
         };
 
-    }, [sport, user, logout, navigate, revision]);
+    }, [user, logout, navigate, revision]);
 
-
-    const normalizedLocation = normalizeSearch(locationFilter.trim());
-
-    const filteredEvents = events.filter(function(event) {
-        if (date !== "" && event.startsAt.slice(0, 10) !== date) {
-            return false;
-        }
-
-        if (
-            normalizedLocation !== ""
-            && normalizeSearch(event.place).includes(normalizedLocation) === false
-        ) {
-            return false;
-        }
-
-        return true;
-    });
-
-    // Vérifier si un filtre est actif
-    const isFiltering = sport !== "" || date !== "" || locationFilter !== "";
-
-
-    function resetFilters() {
-        setSport("");
-        setDate("");
-        setLocationFilter("");
-    }
-
-
-    // ======================================
-    // 6. MODIFIER UN EVENEMENT DANS LA LISTE
-    // ======================================
 
     function replaceEvent(updatedEvent) {
 
@@ -359,7 +314,7 @@ function Dashboard() {
 
             if (events[i].id === updatedEvent.id) {
 
-                newEvents.push(updatedEvent);
+                newEvents.push({...events[i],...updatedEvent});
 
             } else {
 
@@ -462,78 +417,7 @@ function Dashboard() {
              <Link to="/venues"><b>Réserver un terrain</b><span>Créneaux, tarifs et disponibilités →</span></Link>
              <Link to="/players"><b>Trouver des joueurs</b><span>Par ville, sport et niveau →</span></Link>
             </div>
-            <div className="dashboard__toolbar">
-                <div className="dashboard__list-heading">
-                    <h2>Les prochaines rencontres</h2>
-                    {status === "ready" && (
-                        <p>
-                            {filteredEvents.length}
-                            {" "}
-                            {filteredEvents.length === 1 ? "événement" : "événements"}
-                        </p>
-                    )}
-                </div>
-
-                <div className="search" role="search">
-
-                    <Input
-                        as="select"
-                        label="Filtrer par sport"
-                        id="sport-filter"
-                        name="sport"
-                        value={sport}
-                        onChange={function(event) {
-                            setSport(event.target.value);
-                        }}
-                    >
-
-                        <option value="">
-                            Tous les sports
-                        </option>
-
-                        {SPORTS.map(function(sportName) {
-
-                            return (
-
-                                <option
-                                    key={sportName}
-                                    value={sportName}
-                                >
-                                    {sportName}
-                                </option>
-
-                            );
-
-                        })}
-
-                    </Input>
-
-                    <Input
-                        label="Filtrer par date"
-                        id="date-filter"
-                        name="date"
-                        type="date"
-                        value={date}
-                        onChange={function(event) {
-                            setDate(event.target.value);
-                        }}
-                    />
-
-                    <Input
-                        label="Filtrer par lieu"
-                        id="location-filter"
-                        name="location"
-                        type="text"
-                        value={locationFilter}
-                        placeholder="Ville ou lieu"
-                        onChange={function(event) {
-                            setLocationFilter(event.target.value);
-                        }}
-                    />
-
-                </div>
-            </div>
-
+            <Discover model={model} ready={status==="ready"}/>
 
             {/* Afficher une erreur d'action */}
 
@@ -584,49 +468,17 @@ function Dashboard() {
             )}
 
 
-            {/* Aucun événement pour les filtres choisis */}
-
-            {status === "ready" && events.length === 0 && isFiltering === true && (
-
+            {status==="ready" && filteredEvents.length===0 && isFiltering && (
                 <div className="search__empty">
-
-                    <p>
-                        Aucun événement à venir pour ces filtres.
-                    </p>
-
-                    <Button
-                        variant="secondary"
-                        onClick={resetFilters}
-                    >
-                        Réinitialiser les filtres
-                    </Button>
-
+                    <p>{model.filters.scope==="favoris"&&!model.saved?.length
+                        ?"Pas encore de favori. Utilise le marque-page d’une rencontre pour la garder ici."
+                        :model.filters.scope==="agenda"
+                        ?"Rien dans ton agenda pour cette recherche."
+                        :"Aucune rencontre pour ces critères. Essaie un autre créneau ou propose le tien."}</p>
+                    <Button variant="secondary" onClick={resetFilters}>Voir toutes les rencontres</Button>
+                    <Link to="/events/new">Proposer une rencontre</Link>
                 </div>
-
             )}
-
-
-            {/* Aucun événement ne correspond aux filtres */}
-
-            {status === "ready" && events.length > 0 && filteredEvents.length === 0 && (
-
-                <div className="search__empty">
-
-                    <p>
-                        Aucun événement ne correspond à ces filtres.
-                    </p>
-
-                    <Button
-                        variant="secondary"
-                        onClick={resetFilters}
-                    >
-                        Réinitialiser les filtres
-                    </Button>
-
-                </div>
-
-            )}
-
 
             {/* Afficher les événements */}
 
@@ -644,7 +496,7 @@ function Dashboard() {
 
                                 <li key={event.id}>
 
-                                    <EventCard
+                                    <EventCard model={model}
                                         event={event}
 
                                         pending={pendingId === event.id}

@@ -10,6 +10,8 @@ class EventCard extends StatelessWidget {
     required this.event,
     required this.onParticipation,
     required this.onChat,
+    this.saved = false,
+    this.onSave,
     required this.busy,
   });
 
@@ -17,6 +19,8 @@ class EventCard extends StatelessWidget {
   final VoidCallback? onParticipation;
   final VoidCallback? onChat;
   final bool busy;
+  final bool saved;
+  final VoidCallback? onSave;
 
   void _details(BuildContext context) {
     showModalBottomSheet<void>(
@@ -195,6 +199,17 @@ class EventCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
+                if (onSave != null)
+                  IconButton(
+                    tooltip: saved
+                        ? 'Retirer des favoris'
+                        : 'Ajouter aux favoris',
+                    onPressed: onSave,
+                    icon: Icon(
+                      saved ? Icons.bookmark : Icons.bookmark_border,
+                      color: AppColors.forest,
+                    ),
+                  ),
                 if (event.joined)
                   OutlinedButton(
                     onPressed: onParticipation,
