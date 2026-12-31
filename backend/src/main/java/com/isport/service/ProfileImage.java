@@ -67,6 +67,29 @@ public final class ProfileImage {
         }
     }
 
+    // Only called for already-normalized database images, never for raw uploads.
+    public static byte[] portrait(byte[] image) {
+        try (var stream = new java.io.ByteArrayInputStream(image);
+             var out = new ByteArrayOutputStream()) {
+            var source = ImageIO.read(stream);
+            if (source == null) return null;
+            int size = Math.min(112, source.getWidth());
+            var thumb = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+            var g = thumb.createGraphics();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g.drawImage(source, 0, 0, size, size, java.awt.Color.WHITE, null);
+            } finally {
+                g.dispose();
+            }
+            ImageIO.write(thumb, "jpeg", out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            // A damaged legacy photo should not make the player's card unavailable.
+            return null;
+        }
+    }
+
     private static ApiException invalidImage() {
         return new ApiException(HttpStatus.BAD_REQUEST, "Choisis une image JPEG ou PNG valide.");
     }

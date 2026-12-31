@@ -2,7 +2,26 @@ import { useRef, useState } from "react";
 import { call } from "./api";
 import { ProfileAvatar } from "../components/ProfilePhoto";
 
-export default function PlayerName({ id, login, mine, compact }) {
+function Portrait({ login, photo }) {
+  return photo ? (
+    <img
+      className="player-portrait"
+      src={"data:image/jpeg;base64," + photo}
+      alt=""
+    />
+  ) : (
+    <span aria-hidden="true">{Array.from(login)[0]?.toUpperCase() || "?"}</span>
+  );
+}
+
+export default function PlayerName({
+  id,
+  login,
+  mine,
+  compact,
+  portrait,
+  onPortrait,
+}) {
   const dlg = useRef(null),
     seq = useRef(0);
   const [player, set] = useState(null);
@@ -12,9 +31,20 @@ export default function PlayerName({ id, login, mine, compact }) {
     dlg.current.showModal();
     try {
       const data = await call("players/" + id);
-      if (seq.current === request) set(data);
+      if (seq.current === request) {
+        onPortrait?.(id, data.portrait);
+        set(data);
+      }
     } catch (e) {
-      if (seq.current === request) set({ error: e.message });
+      if (seq.current === request) {
+        if (e.status === 404) onPortrait?.(id, null);
+        set({
+          error:
+            e.status === 404
+              ? "Fiche indisponible. Chaque membre choisit de partager ou non son profil sportif."
+              : e.message,
+        });
+      }
     }
   }
   return (
@@ -29,7 +59,7 @@ export default function PlayerName({ id, login, mine, compact }) {
           (mine ? (
             <ProfileAvatar />
           ) : (
-            <span aria-hidden="true">{login.slice(0, 1).toUpperCase()}</span>
+            <Portrait login={login} photo={portrait} />
           ))}
         {mine ? "Vous" : login}
       </button>
@@ -53,7 +83,10 @@ export default function PlayerName({ id, login, mine, compact }) {
             <p role="alert">{player.error}</p>
           ) : (
             <>
-              <h3>{player.login}</h3>
+              <div className="player-identity">
+                <Portrait login={player.login} photo={player.portrait} />
+                <h3>{player.login}</h3>
+              </div>
               <p>
                 {[player.sport || "Multisport", player.level, player.city]
                   .filter(Boolean)

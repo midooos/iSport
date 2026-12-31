@@ -1,6 +1,6 @@
 import PlayerName from "../pro/PlayerName";
 import { Report } from "../pro/Common";
-import { live } from "../pro/api";
+import { call, live } from "../pro/api";
 import { useEffect, useState, useRef } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Button from "../components/Button.jsx";
@@ -27,12 +27,61 @@ export default function EventChat() {
   return <ChatThread key={id} id={id} />;
 }
 
+// Keep only this thread's small, authorized portraits in memory. Most refreshes
+// contain the same authors, even when there are hundreds of messages.
+function usePortraits(messages, viewer) {
+  const authors = [
+    ...new Set(messages.map((m) => m.author.id).filter((id) => id !== viewer)),
+  ]
+    .sort((a, b) => a - b)
+    .join(",");
+  const [photos, setPhotos] = useState({});
+  const revision = useRef(0);
+  useEffect(() => {
+    if (!authors) return;
+    let generation = 0;
+    const ids = authors.split(",").map(Number);
+    async function reload() {
+      const current = ++generation;
+      const version = revision.current;
+      if (document.hidden) return;
+      const next = {};
+      for (let i = 0; i < ids.length; i += 12) {
+        try {
+          const batch = await call("players/portraits", ids.slice(i, i + 12));
+          Object.assign(next, batch);
+        } catch {
+          // Initials keep the thread usable on a slow network.
+        }
+        if (generation !== current || version !== revision.current) return;
+      }
+      setPhotos(next);
+    }
+    reload();
+    const timer = setInterval(reload, 60000);
+    document.addEventListener("visibilitychange", reload);
+    return () => {
+      generation++;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", reload);
+    };
+  }, [authors, viewer]);
+  return [
+    photos,
+    (id, photo) => {
+      revision.current++;
+      setPhotos((old) => ({ ...old, [id]: photo }));
+    },
+  ];
+}
+
 function ChatThread({ id }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { connected, refresh: refreshNotifications } = useNotifications();
   const [messages, setMessages] = useState([]);
+  const [portraits, updatePortrait] = usePortraits(messages, user.id);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [posting, setPosting] = useState(false);
@@ -231,7 +280,13 @@ function ChatThread({ id }) {
                   }
                 >
                   <div className="chat__message-meta">
-                    <PlayerName id={message.author.id} login={message.author.login} mine={ownMessage}/>
+                    <PlayerName
+                      id={message.author.id}
+                      login={message.author.login}
+                      mine={ownMessage}
+                      portrait={portraits[message.author.id]}
+                      onPortrait={updatePortrait}
+                    />
                     <time dateTime={message.sentAt}>
                       {formatSentAt(message.sentAt)}
                     </time>

@@ -38,15 +38,50 @@ public class PlayerController {
         return c.save(uid,prefs);
     }
 
+    // The same privacy rules apply to a card, a chat portrait and direct ID lookups.
+    // A missing/hidden photo is intentionally indistinguishable from no photo.
+    private boolean readable(long viewer, long id, Community.Settings prefs, boolean suspended, boolean blocked) {
+        return !suspended && (viewer == id || (prefs.visible() && !blocked));
+    }
+
+    @PostMapping("/players/portraits")
+    @Transactional(readOnly=true)
+    public Map<Long,byte[]> portraits(@AuthenticationPrincipal Long uid,@RequestBody Set<Long> ids) {
+        require(ids != null && !ids.isEmpty() && ids.size() <= 12
+            && ids.stream().allMatch(id -> id != null && id > 0), "Joueurs invalides.");
+        var keys = String.join(",", Collections.nCopies(ids.size(), "?"));
+        var args = new ArrayList<Long>();
+        args.add(uid);
+        args.add(uid);
+        args.addAll(ids);
+        var photos = new LinkedHashMap<Long,byte[]>();
+        db.sql.query("""
+            select p.user_id, a.settings, a.suspended,
+                exists (select 1 from community_links l where l.state='blocked' and
+                        ((l.uid=? and l.target=p.user_id) or (l.target=? and l.uid=p.user_id))) as blocked,
+                p.image
+              from profile_photos p left join community_accounts a on a.uid=p.user_id
+             where p.user_id in (""" + keys + ")", (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+            long id = rs.getLong("user_id");
+            if (readable(uid,id,c.parse(rs.getString("settings")),rs.getBoolean("suspended"),rs.getBoolean("blocked"))) {
+                var thumbnail = com.isport.service.ProfileImage.portrait(rs.getBytes("image"));
+                if (thumbnail != null) photos.put(id,thumbnail);
+            }
+        }, args.toArray());
+        return photos;
+    }
+
     @GetMapping("/players/{id}")
     @Transactional(readOnly=true)
     public Map<String,Object> player(@AuthenticationPrincipal Long uid,@PathVariable long id) {
         var prefs=c.settings(id);
-        if(db.suspended(id) || (uid!=id && (!prefs.visible() || db.blocked(uid,id))))
+        if(!readable(uid,id,prefs,db.suspended(id),db.blocked(uid,id)))
             throw new ApiException(NOT_FOUND,"Ce profil n’est pas disponible.");
         var result=db.one("select login from users where id=?",id);
         result.putAll(Map.of("sport",prefs.sport(),"level",prefs.level(),"city",prefs.city(),
             "bio",prefs.bio(),"days",prefs.days(),"hour",prefs.hour()));
+        var portrait = portraits(uid,Set.of(id)).get(id);
+        if (portrait != null) result.put("portrait",portrait);
         if(prefs.showAttendance()){
             var stats=db.one("select count(*) total,sum(present) attended from community_attendance where uid=?",id);
             if((long)stats.get("total")>0) result.put("attendance",stats);

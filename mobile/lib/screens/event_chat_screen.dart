@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -34,6 +36,51 @@ class _EventChatScreenState extends State<EventChatScreen> {
   Timer? _timer;
   bool _refreshing = false;
   int _revision = 0;
+  int _portraitRequest = 0;
+  Set<int> _authors = {};
+  DateTime? _checkedAt;
+  Map<int, Uint8List> _portraits = {};
+
+  // Per-conversation thumbnails, deduplicated by account, never stored on disk.
+  Future<void> _loadPortraits(List<EventMessage> messages) async {
+    final ids = messages.map((m) => m.authorId).toSet();
+    if (ids.length == _authors.length &&
+        ids.containsAll(_authors) &&
+        _checkedAt != null &&
+        DateTime.now().difference(_checkedAt!) < const Duration(minutes: 1)) {
+      return;
+    }
+    _authors = ids;
+    _checkedAt = DateTime.now();
+    final request = ++_portraitRequest;
+    final service = Services.of(context).events;
+    final result = <int, Uint8List>{};
+    for (var i = 0; i < ids.length; i += 12) {
+      try {
+        final batch = await service.portraits(ids.skip(i).take(12).toList());
+        for (final row in batch.entries) {
+          final bytes = _decodePortrait(row.value);
+          if (bytes != null) result[int.parse(row.key)] = bytes;
+        }
+      } on ApiException {
+        // A missing thumbnail must never prevent reading or sending.
+      }
+      if (!mounted || request != _portraitRequest) return;
+    }
+    if (mounted) setState(() => _portraits = result);
+  }
+
+  void _updatePortrait(int id, Uint8List? bytes) {
+    if (!mounted) return;
+    _portraitRequest++;
+    setState(() {
+      if (bytes == null) {
+        _portraits.remove(id);
+      } else {
+        _portraits[id] = bytes;
+      }
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -76,8 +123,13 @@ class _EventChatScreenState extends State<EventChatScreen> {
       final messages = await Services.of(context).events
           .fetchMessages(widget.eventId);
       if (!mounted || _revision != revision) return;
+      unawaited(_loadPortraits(messages));
       if (messages.length == _messages.length &&
-          (messages.isEmpty || messages.last.id == _messages.last.id)) {
+          messages.indexed.every(
+            (item) =>
+                item.$2.id == _messages[item.$1].id &&
+                item.$2.authorLogin == _messages[item.$1].authorLogin,
+          )) {
         return;
       }
       final follow =
@@ -113,6 +165,7 @@ class _EventChatScreenState extends State<EventChatScreen> {
       final messages = await Services.of(context).events
           .fetchMessages(widget.eventId);
       if (!mounted) return;
+      unawaited(_loadPortraits(messages));
       setState(() {
         _messages = messages;
         _status = _ChatStatus.ready;
@@ -155,6 +208,7 @@ class _EventChatScreenState extends State<EventChatScreen> {
         _messages = [..._messages, message];
         _controller.clear();
       });
+      unawaited(_loadPortraits(_messages));
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToEnd());
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -266,6 +320,8 @@ class _EventChatScreenState extends State<EventChatScreen> {
           itemBuilder: (_, index) => _MessageBubble(
             message: _messages[index],
             mine: _messages[index].authorId == _me,
+            portrait: _portraits[_messages[index].authorId],
+            onPortrait: _updatePortrait,
           ),
         );
     }
@@ -325,7 +381,14 @@ class _MessageInput extends StatelessWidget {
 }
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message, required this.mine});
+  const _MessageBubble({
+    required this.message,
+    required this.mine,
+    required this.portrait,
+    required this.onPortrait,
+  });
+  final Uint8List? portrait;
+  final void Function(int, Uint8List?) onPortrait;
   final bool mine;
 
   final EventMessage message;
@@ -356,26 +419,13 @@ class _MessageBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             InkWell(
-              onTap: () => _profileSheet(context, message.authorId),
+              onTap: () => _profileSheet(context, message.authorId, onPortrait),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    CircleAvatar(
-                      radius: 14,
-                      backgroundColor: AppColors.gold,
-                      child: Text(
-                        message.authorLogin.isEmpty
-                            ? ''
-                            : message.authorLogin.characters.first
-                                  .toUpperCase(),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ),
+                    _avatar(message.authorLogin, portrait, 14),
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(
@@ -404,8 +454,66 @@ class _MessageBubble extends StatelessWidget {
   }
 }
 
-void _profileSheet(BuildContext context, int id) {
-  final future = Services.of(context).events.player(id);
+Uint8List? _decodePortrait(String? data) {
+  if (data == null || data.isEmpty) return null;
+  try {
+    return base64Decode(data);
+  } on FormatException {
+    return null;
+  }
+}
+
+Widget _avatar(String login, Uint8List? bytes, double radius) {
+  final initial = CircleAvatar(
+    radius: radius,
+    backgroundColor: AppColors.gold,
+    child: Text(
+      login.isEmpty ? '?' : login.characters.first.toUpperCase(),
+      style: TextStyle(
+        fontSize: radius,
+        fontWeight: FontWeight.bold,
+        color: AppColors.ink,
+      ),
+    ),
+  );
+  if (bytes == null) return initial;
+  return ClipOval(
+    child: Image.memory(
+      bytes,
+      width: radius * 2,
+      height: radius * 2,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => initial,
+    ),
+  );
+}
+
+void _profileSheet(
+  BuildContext context,
+  int id,
+  void Function(int, Uint8List?) onPortrait,
+) {
+  final service = Services.of(context).events;
+  Future<Map<String, dynamic>> fetch() async {
+    try {
+      final data = await service.player(id);
+      final bytes = _decodePortrait(data['portrait'] as String?);
+      if (context.mounted) onPortrait(id, bytes);
+      return {...data, 'portrait': bytes};
+    } on ApiException catch (e) {
+      if (e.status == 404) {
+        if (context.mounted) onPortrait(id, null);
+        throw ApiException(
+          'Fiche indisponible. Chaque membre choisit de partager ou non son profil sportif.',
+        );
+      }
+      rethrow;
+    }
+  }
+
+  // Start only when FutureBuilder attaches, even for an immediate privacy denial.
+  late final future = fetch();
   showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
@@ -449,7 +557,13 @@ void _profileSheet(BuildContext context, int id) {
                   spacing: 8,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p['login'], style: heading(26)),
+                    Row(
+                      children: [
+                        _avatar(p['login'], p['portrait'], 32),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(p['login'], style: heading(26))),
+                      ],
+                    ),
                     Text(
                       [
                         p['sport'],

@@ -28,6 +28,11 @@ class EventService {
     return data.cast<int>().toSet();
   }
 
+  Future<Map<String, String>> portraits(List<int> ids) async {
+    final data = await _api.post('/api/players/portraits', body: ids);
+    return Map<String, String>.from(data as Map);
+  }
+
   Future<Map<String, dynamic>> player(int id) async =>
       (await _api.get('/api/players/$id')) as Map<String, dynamic>;
   Future<Map<String, dynamic>> play([Map<String, dynamic>? data]) async {

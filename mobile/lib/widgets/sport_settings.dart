@@ -209,7 +209,10 @@ class _SportSettingsState extends State<SportSettings> {
                     icon: const Icon(Icons.schedule),
                     label: Text("Dès ${_form['hour']}"),
                   ),
-                  _switch('visible', 'Afficher ma fiche aux membres'),
+                  _switch(
+                    'visible',
+                    'Partager ma fiche et ma photo avec les membres, y compris dans le chat',
+                  ),
                   if (_form['visible'] == true)
                     _switch('showAttendance', 'Partager mon assiduité'),
                   const Divider(),

@@ -77,6 +77,47 @@ class CommunityIntegrationTest {
         return json.readTree(response.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()).get("id").asLong();
     }
 
+    @Test void tournamentPortraitFollowsAuthorAndCurrentPrivacyEvenForOrganizer() throws Exception {
+        String messages="/api/events/"+game.getId()+"/messages";
+        String card="/api/players/"+player.getId();
+        String thumbs="/api/players/portraits";
+        var ids=java.util.List.of(player.getId(),host.getId(),player.getId());
+        var upload=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(320,320,1),"png",upload);
+        as(player,post(messages),Map.of("content","Je participe au tournoi")).andExpect(status().isCreated());
+        as(player,multipart(org.springframework.http.HttpMethod.PUT,"/api/users/me/photo")
+                .file("photo",upload.toByteArray()),null).andExpect(status().isOk());
+        users.flush();
+        as(host,get(messages),null).andExpect(jsonPath("$[0].author.id").value(player.getId()))
+            .andExpect(jsonPath("$[0].author.login").value(player.getLogin()))
+            .andExpect(jsonPath("$[0].author.email").doesNotExist());
+        as(host,get(card),null).andExpect(status().isNotFound());
+        as(host,post(thumbs),ids).andExpect(jsonPath("$").isEmpty());
+        as(player,post(thumbs),ids).andExpect(jsonPath("$.length()").value(1));
+        var settings=new java.util.HashMap<>(json.readValue(as(player,get("/api/settings"),null)
+            .andReturn().getResponse().getContentAsByteArray(),new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}));
+        settings.put("visible",true);
+        as(player,put("/api/settings"),settings).andExpect(status().isOk());
+        var data=json.readTree(as(host,post(thumbs),ids).andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1)).andReturn().getResponse().getContentAsByteArray());
+        var jpg=data.get(player.getId().toString());
+        var image=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(jpg.binaryValue()));
+        org.junit.jupiter.api.Assertions.assertEquals(112,image.getWidth());
+        as(host,get(card),null).andExpect(jsonPath("$.login").value(player.getLogin()))
+            .andExpect(jsonPath("$.portrait").value(jpg.asText())).andExpect(jsonPath("$.email").doesNotExist());
+        as(host,post(thumbs),java.util.List.of(-1)).andExpect(status().isBadRequest());
+        as(host,post(thumbs),java.util.stream.LongStream.rangeClosed(1,13).boxed().toList()).andExpect(status().isBadRequest());
+        mvc.perform(post(thumbs).contentType(MediaType.APPLICATION_JSON).content("[1]")).andExpect(status().isUnauthorized());
+        as(player,post("/api/players"),Map.of("action","block","id",host.getId())).andExpect(status().isOk());
+        as(host,get(card),null).andExpect(status().isNotFound());
+        as(host,post(thumbs),ids).andExpect(jsonPath("$").isEmpty());
+        as(player,post("/api/players"),Map.of("action","unblock","id",host.getId())).andExpect(status().isOk());
+        as(host,post(thumbs),ids).andExpect(jsonPath("$.length()").value(1));
+        as(admin,post("/api/admin"),Map.of("kind","user","action","suspend","id",player.getId())).andExpect(status().isOk());
+        as(host,get(card),null).andExpect(status().isNotFound());
+        as(host,post(thumbs),ids).andExpect(jsonPath("$").isEmpty());
+    }
+
     @Test void privateByDefaultAndServerControlledAdmin() throws Exception {
         as(other,get("/api/players"),null).andExpect(jsonPath("$").isEmpty());
         as(other,get("/api/admin"),null).andExpect(status().isForbidden());

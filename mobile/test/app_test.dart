@@ -47,6 +47,9 @@ class FakeBackend {
   bool linkNeeded = false;
   bool codeNeeded = false;
   bool tokenExpired = false;
+  static const portrait =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  bool hidePlayer = false;
   bool profileUnavailable = false;
   bool conflict = false;
   int unreadMessages = 0;
@@ -234,9 +237,20 @@ class FakeBackend {
     if (request.url.path == '/api/events/history') {
       return jsonResponse([events.first], 200);
     }
+    if (request.url.path == '/api/players/portraits') {
+      final ids = jsonDecode(request.body) as List;
+      return jsonResponse(
+        !hidePlayer && ids.contains(2) ? {'2': portrait} : {},
+        200,
+      );
+    }
     if (request.url.path == '/api/players/2') {
+      if (hidePlayer) {
+        return jsonResponse({'message': 'Fiche indisponible'}, 404);
+      }
       return jsonResponse({
         'login': 'sami',
+        'portrait': portrait,
         'city': 'Ariana',
         'days': [2],
         'sport': 'Football',
@@ -839,9 +853,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('On se retrouve à l’entrée'), findsOneWidget);
     expect(find.text('J’arrive'), findsOneWidget);
-    await press(tester, find.text('sami').last);
+    expect(find.byType(ClipOval), findsWidgets);
+    final faces = find.byWidgetPredicate(
+      (w) => w is Image && w.image is MemoryImage,
+    );
+    expect(faces, findsOneWidget);
+    await press(tester, faces);
+    expect(faces, findsNWidgets(2));
     expect(find.text('Disponible le soir'), findsOneWidget);
     await press(tester, find.text('Fermer'));
+    backend.hidePlayer = true;
+    await press(tester, find.text('sami').last);
+    expect(find.textContaining('Fiche indisponible'), findsOneWidget);
+    await press(tester, find.text('Fermer'));
+    expect(faces, findsNothing);
     expect(find.text('J’arrive'), findsOneWidget);
   });
 

@@ -130,7 +130,7 @@ export function Preferences({ tab }) {
           {option(
             "visible",
             "Apparaître dans Joueurs",
-            "Les membres verront ta fiche sportive avec tes disponibilités. Ton e-mail reste privé.",
+            "Les membres pourront voir ta fiche, tes disponibilités et ta photo, y compris dans les discussions. Ton e-mail reste privé.",
           )}
           {s.visible &&
             option(
