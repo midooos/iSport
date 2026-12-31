@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/useAuth.js";
 import { requestProfilePhoto } from "../services/api.js";
-import Button from "./Button.jsx";
+
 
 const PhotoContext = createContext(null);
 
@@ -85,9 +85,11 @@ export function PhotoEditor({ onUnauthorized }) {
   }
 
   return (
-    <section className="profile__photo" aria-labelledby="photo-title">
-      <h3 id="photo-title">Photo de profil</h3>
-      <p>JPEG ou PNG, 5 Mo maximum. La photo sera recadrée au centre.</p>
+    <div className="photo-pencil">
+      <button type="button" disabled={pending} aria-label="Changer la photo" title="JPEG ou PNG, 5 Mo maximum" onClick={()=>input.current.click()}>
+        <ProfileAvatar/>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 7h2l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
       <input ref={input} type="file" accept="image/jpeg,image/png" hidden
         aria-label="Choisir une photo de profil"
         onChange={event => {
@@ -95,18 +97,9 @@ export function PhotoEditor({ onUnauthorized }) {
           event.target.value = "";
           if (file) change(file);
         }} />
-      <div className="profile__photo-actions">
-        <Button disabled={pending} onClick={() => input.current.click()}>
-          {image ? "Changer la photo" : "Ajouter une photo"}
-        </Button>
-        {image && (
-          <Button variant="secondary" disabled={pending} onClick={() => change(null)}>
-            Supprimer la photo
-          </Button>
-        )}
-      </div>
-      {error && <p role="alert" className="field__error">{error}</p>}
-      <p role="status">{pending ? "Chargement…" : notice}</p>
-    </section>
+      {image&&<button type="button" disabled={pending} onClick={()=>{if(window.confirm("Supprimer ta photo de profil ?")) change(null)}}>Supprimer la photo</button>}
+      {error&&<span role="alert">{error}</span>}
+      <span role="status">{pending?"Chargement…":notice}</span>
+    </div>
   );
 }

@@ -5,7 +5,7 @@ import Badge from "../components/Badge.jsx";
 import {Discover,Bookmark} from "../pro/Discovery";
 import {useDiscovery} from "../pro/useDiscovery";
 import Button from "../components/Button.jsx";
-import Welcome from "../components/Welcome.jsx";
+import Play from "../pro/Play.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { useNotifications } from "../context/useNotifications.js";
 
@@ -19,7 +19,7 @@ import {
 } from "../services/eventApi.js";
 
 
-import { Arrow, Pin } from "../components/HomeIllustrations.jsx";
+import { Pin } from "../components/HomeIllustrations.jsx";
 
 
 
@@ -394,17 +394,7 @@ function Dashboard() {
 
         <>
 
-            <header className="page__header dashboard__header">
-                <div>
-                    <p className="dashboard__eyebrow"><Welcome login={user?.login} /></p>
-                    <h1>On joue où ?</h1>
-                    <p>Trouve ton équipe ou lance une rencontre.</p>
-                </div>
-
-                <Link className="dashboard__create" to="/events/new">
-                    Proposer une rencontre <Arrow />
-                </Link>
-            </header>
+            <Play login={user?.login} />
 
             {message && (
                 <p className="notice" role="status">

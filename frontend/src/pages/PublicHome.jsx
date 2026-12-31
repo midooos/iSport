@@ -101,6 +101,9 @@ function Upcoming({ sport, onReset }) {
 
 export default function PublicHome() {
   const [sport, setSport] = useState(null);
+  const invite = new URLSearchParams(location.search).get('partie');
+  const code = /^[1-9]\d{0,14}$/.test(invite)?invite:null;
+  useEffect(()=>{if(code)sessionStorage.setItem('play-invite',code)},[code]);
   const results = useRef(null);
 
   function selectSport(next) {
@@ -118,7 +121,8 @@ export default function PublicHome() {
         <div className="home-hero">
           <div className="home-wrap">
             <h1>Trouve ton sport. <span>Rejoins le jeu.</span></h1>
-            <p><Welcome /> Des rencontres sportives près de chez toi.</p>
+            <p><Welcome /> {code?"Invitation à la partie #"+code+" · Connecte-toi pour voir les places.":"Seul ou entre amis, trouvez les joueurs qui manquent et réservez votre terrain."}</p>
+            {code&&<a className="invite-login" href="/login">Voir la partie après connexion →</a>}
             <RegisterLink>
               Créer un compte pour commencer <Arrow />
             </RegisterLink>

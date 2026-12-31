@@ -91,21 +91,43 @@ class _ProfilePhotoState extends State<ProfilePhoto> {
       children: [
         Row(
           children: [
-            Semantics(
-              label: 'Photo de profil',
-              image: true,
-              child: CircleAvatar(
-                backgroundColor: AppColors.gold,
-                radius: 30,
-                backgroundImage: photo == null ? null : MemoryImage(photo),
-                child: photo == null
-                    ? Text(
-                        widget.login.isEmpty
-                            ? ''
-                            : widget.login.characters.first.toUpperCase(),
-                        style: heading(22),
-                      )
-                    : null,
+            Tooltip(
+              message: action,
+              child: InkWell(
+                onTap: _busy ? null : () => _run(_choose),
+                borderRadius: BorderRadius.circular(40),
+                child: Stack(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: AppColors.gold,
+                      radius: 36,
+                      backgroundImage: photo == null
+                          ? null
+                          : MemoryImage(photo),
+                      child: photo == null
+                          ? Text(
+                              widget.login.isEmpty
+                                  ? ''
+                                  : widget.login.characters.first.toUpperCase(),
+                              style: heading(22),
+                            )
+                          : null,
+                    ),
+                    const Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: CircleAvatar(
+                        radius: 14,
+                        backgroundColor: AppColors.forest,
+                        child: Icon(
+                          Icons.photo_camera_outlined,
+                          size: 17,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -128,11 +150,6 @@ class _ProfilePhotoState extends State<ProfilePhoto> {
           spacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            OutlinedButton.icon(
-              onPressed: _busy ? null : () => _run(_choose),
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(action),
-            ),
             if (photo != null)
               IconButton(
                 tooltip: 'Supprimer la photo',

@@ -174,7 +174,7 @@ export default function Profile() {
 
   return (
     <div className="player-profile">
-      <PlayerCard
+      <PlayerCard photo={<PhotoEditor onUnauthorized={handleUnauthorized} />}
         user={user}
         identity={identity}
         edit={() => openTab("Profil sportif")}
@@ -245,7 +245,7 @@ export default function Profile() {
               <Link to="/players">Mes amis →</Link>
               <Link to="/venues">Mes réservations →</Link>
             </div>
-            <PhotoEditor onUnauthorized={handleUnauthorized} />
+
           </>
         )}
         {["Profil sportif", "Notifications"].includes(tab) && (

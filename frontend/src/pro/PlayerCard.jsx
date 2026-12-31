@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ProfileAvatar } from "../components/ProfilePhoto";
+
 
 import { days, dateTime } from "./usePanel";
 import { call, live } from "./api";
@@ -117,7 +117,7 @@ function SpinBall({ basket }) {
   );
 }
 
-export function PlayerCard({ user, edit, identity }) {
+export function PlayerCard({ user, edit, identity, photo }) {
   const [prefs, show] = useState(null);
   useEffect(() => {
     let current = true,
@@ -164,7 +164,7 @@ export function PlayerCard({ user, edit, identity }) {
         </svg>
         <div className="passport-id">
           <div className="passport-top">
-            <ProfileAvatar />
+            {photo}
             <div>
               <small>
                 {user.role === "admin"

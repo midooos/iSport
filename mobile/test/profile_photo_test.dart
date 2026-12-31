@@ -111,19 +111,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('A'), findsOneWidget);
     choice = XFile.fromData(png, name: 'photo.png');
-    await tester.tap(find.text('Ajouter une photo'));
+    await tester.tap(find.byTooltip('Ajouter une photo'));
     await tester.pumpAndSettle();
-    expect(find.text('Changer la photo'), findsOneWidget);
+    expect(find.byTooltip('Changer la photo'), findsOneWidget);
     choice = null;
-    await tester.tap(find.text('Changer la photo'));
+    await tester.tap(find.byTooltip('Changer la photo'));
     await tester.pumpAndSettle();
     expect(methods, ['GET', 'PUT']);
     choice = XFile.fromData(Uint8List.fromList([1, 2]), name: 'incorrect.png');
-    await tester.tap(find.text('Changer la photo'));
+    await tester.tap(find.byTooltip('Changer la photo'));
     await tester.pumpAndSettle();
     expect(find.text('Photo invalide'), findsOneWidget);
     expect(
-      tester.widget<CircleAvatar>(find.byType(CircleAvatar)).backgroundImage,
+      tester
+          .widget<CircleAvatar>(find.byType(CircleAvatar).first)
+          .backgroundImage,
       isA<MemoryImage>(),
     );
     await tester.tap(find.byTooltip('Supprimer la photo'));

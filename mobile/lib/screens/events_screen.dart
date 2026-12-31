@@ -1,3 +1,7 @@
+import 'dart:typed_data';
+
+import 'play_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
@@ -100,12 +104,24 @@ class _EventsScreenState extends State<EventsScreen> {
   int _profileRequest = 0;
   User? _user;
   bool _started = false;
+  Uint8List? _avatar;
+  int _version = 0;
+  Future<void> _photo() async {
+    final revision = ++_version;
+    try {
+      final bytes = await Services.of(context).profile.fetchPhoto();
+      if (mounted && revision == _version) setState(() => _avatar = bytes);
+    } on ApiException {
+      /* Le menu reste disponible. */
+    }
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    _photo();
     final account = ModalRoute.of(context)?.settings.arguments;
     if (account is User) {
       _user = account;
@@ -128,7 +144,10 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> _openProfile() async {
     await Navigator.of(context).pushNamed(AppRoutes.profile);
-    if (mounted) await _refreshProfile();
+    if (mounted) {
+      _photo();
+      await _refreshProfile();
+    }
   }
 
   Future<void> _load({bool showSpinner = true}) async {
@@ -266,15 +285,31 @@ class _EventsScreenState extends State<EventsScreen> {
             icon: const Icon(Icons.history),
             onPressed: () => Navigator.pushNamed(context, AppRoutes.history),
           ),
-          IconButton(
-            tooltip: 'Mon profil',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: _openProfile,
-          ),
-          IconButton(
-            tooltip: 'Se déconnecter',
-            icon: const Icon(Icons.logout),
-            onPressed: _logout,
+          PopupMenuButton<String>(
+            tooltip: 'Mon compte',
+            icon: CircleAvatar(
+              radius: 16,
+              backgroundColor: AppColors.gold,
+              backgroundImage: _avatar == null ? null : MemoryImage(_avatar!),
+              child: _avatar == null
+                  ? const Icon(
+                      Icons.person_outline,
+                      color: AppColors.ink,
+                      size: 21,
+                    )
+                  : null,
+            ),
+            onSelected: (s) {
+              if (s == 'profile') {
+                _openProfile();
+              } else {
+                _logout();
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'profile', child: Text('Mon profil')),
+              PopupMenuItem(value: 'out', child: Text('Déconnexion')),
+            ],
           ),
         ],
       ),
@@ -327,11 +362,7 @@ class _EventsScreenState extends State<EventsScreen> {
       children: [
         WelcomeText(
           login: _user?.login,
-          builder: (message) => SportBanner(
-            title: 'On joue ?',
-            eyebrow: message,
-            subtitle: 'Des matchs proposés par les joueurs près de chez vous.',
-          ),
+          builder: (message) => PlayBanner(welcome: message),
         ),
         const SizedBox(height: 14),
         Row(

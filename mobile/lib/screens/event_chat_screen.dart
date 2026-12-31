@@ -355,11 +355,39 @@ class _MessageBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              mine ? 'Vous' : message.authorLogin,
-              style: const TextStyle(
-                color: AppColors.court,
-                fontWeight: FontWeight.w700,
+            InkWell(
+              onTap: () => _profileSheet(context, message.authorId),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircleAvatar(
+                      radius: 14,
+                      backgroundColor: AppColors.gold,
+                      child: Text(
+                        message.authorLogin.isEmpty
+                            ? ''
+                            : message.authorLogin.characters.first
+                                  .toUpperCase(),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: Text(
+                        mine ? 'Vous' : message.authorLogin,
+                        style: const TextStyle(
+                          color: AppColors.court,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -374,4 +402,79 @@ class _MessageBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+void _profileSheet(BuildContext context, int id) {
+  final future = Services.of(context).events.player(id);
+  showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Profil sportif', style: heading(17)),
+            const SizedBox(height: 12),
+            FutureBuilder<Map<String, dynamic>>(
+              future: future,
+              builder: (_, snap) {
+                if (snap.hasError) {
+                  return Text(
+                    snap.error is ApiException
+                        ? (snap.error as ApiException).message
+                        : 'Profil indisponible.',
+                  );
+                }
+                if (!snap.hasData) return const LinearProgressIndicator();
+                final p = snap.data!;
+                final days = (p['days'] as List)
+                    .map(
+                      (d) => const [
+                        'Dim',
+                        'Lun',
+                        'Mar',
+                        'Mer',
+                        'Jeu',
+                        'Ven',
+                        'Sam',
+                      ][d],
+                    )
+                    .join(' · ');
+                return Column(
+                  spacing: 8,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(p['login'], style: heading(26)),
+                    Text(
+                      [
+                        p['sport'],
+                        p['level'],
+                        p['city'],
+                      ].where((v) => v != '').join(' · '),
+                    ),
+                    if (p['bio'] != '') Text(p['bio']),
+                    if (days.isNotEmpty) Text('$days dès ${p['hour']}'),
+                    if (p['attendance'] != null)
+                      Text(
+                        'Présences signalées · ${p['attendance']['attended']} sur ${p['attendance']['total']}',
+                      ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Fermer'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

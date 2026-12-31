@@ -34,7 +34,7 @@ public class VenueController {
             order by "boostUntil" desc nulls last,v.id desc
             """,day,uid);
         var slots=db.rows("""
-            select s.venue,s.id,s.start_at,s.end_at,s.price,s.closed,s.booked_by,s.paid,u.login from community_slots s
+            select s.venue,s.id,s.start_at,s.end_at,s.price,s.closed,s.booked_by,s.paid,s.play_id,u.login from community_slots s
             join community_venues v on v.id=s.venue left join users u on u.id=s.booked_by
             where v.owner_id=? or s.booked_by=? or (v.status='active' and s.end_at>? and not s.closed)
             order by s.start_at
@@ -47,6 +47,7 @@ public class VenueController {
             var list=byVenue.getOrDefault(v.get("id"),List.of());
             for(var s:list){
                 Object player=s.remove("booked_by");
+                s.put("viaPlay",s.remove("play_id")!=null);
                 boolean mine=uid.equals(player);
                 s.put("mine",mine);
                 s.put("reserved",player!=null);
@@ -154,7 +155,10 @@ public class VenueController {
             case "cancel" -> {
                 allow(uid==owner || uid.equals(user));
                 check(future && user!=null,"Impossible d’annuler ce créneau.");
-                db.sql.update("update community_slots set booked_by=null where id=?",sid);
+                if(s.get("play_id")!=null)
+                    for(long member:db.sql.queryForList("select uid from play_parties where game=? and uid<>?",Long.class,s.get("play_id"),user))
+                        if(c.settings(member).updates()) c.notice(member,"BOOKING","Réservation annulée · "+detail,null);
+                db.sql.update("update community_slots set booked_by=null,play_id=null where id=?",sid);
                 c.notice(uid==owner?user:owner,"BOOKING","Réservation annulée · "+detail,null);
             }
             case "close" -> {

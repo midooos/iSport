@@ -234,6 +234,47 @@ class FakeBackend {
     if (request.url.path == '/api/events/history') {
       return jsonResponse([events.first], 200);
     }
+    if (request.url.path == '/api/players/2') {
+      return jsonResponse({
+        'login': 'sami',
+        'city': 'Ariana',
+        'days': [2],
+        'sport': 'Football',
+        'level': 'Loisir',
+        'bio': 'Disponible le soir',
+        'hour': '19:00',
+      }, 200);
+    }
+    if (request.url.path == '/api/play') {
+      return jsonResponse({
+        'now': '2026-12-01T12:00',
+        'city': 'Ariana',
+        'sport': 'Football',
+        'slots': [],
+        'owner': [],
+        'games': [
+          {
+            'id': 5,
+            'capacity': 10,
+            'start': '2026-12-01T19:00',
+            'location': 'Ariana',
+            'sport': 'Football',
+            'teams': [
+              [3],
+              [4],
+            ],
+            'joined': 7,
+            'fits': 2,
+            'budget': 10,
+            'lead': false,
+            'lost': false,
+            'booked': false,
+            'past': false,
+            'cancelled': false,
+          },
+        ],
+      }, 200);
+    }
     if (request.url.path == '/api/users/me/photo') {
       return http.Response('', 204);
     }
@@ -515,7 +556,9 @@ void main() {
   ) async {
     await startApp(tester, savedToken: 'jwt-ok');
 
-    await tester.tap(find.byTooltip('Mon profil'));
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mon profil'));
     await tester.pumpAndSettle();
 
     expect(find.text('Mon profil'), findsOneWidget);
@@ -670,7 +713,9 @@ void main() {
     tester,
   ) async {
     await startApp(tester, savedToken: 'jwt-ok');
-    await press(tester, find.byTooltip('Mon profil'));
+    await press(tester, find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+    await press(tester, find.text('Mon profil'));
     await press(tester, find.text('Profil sportif'));
     await press(tester, find.text('Messages'));
     await press(tester, find.text('Enregistrer mes préférences'));
@@ -779,7 +824,7 @@ void main() {
     tester,
   ) async {
     await startApp(tester, savedToken: 'jwt-ok');
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Chat').first);
+    await press(tester, find.widgetWithText(OutlinedButton, 'Chat').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('chat-message')), 'J’arrive');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -794,12 +839,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('On se retrouve à l’entrée'), findsOneWidget);
     expect(find.text('J’arrive'), findsOneWidget);
+    await press(tester, find.text('sami').last);
+    expect(find.text('Disponible le soir'), findsOneWidget);
+    await press(tester, find.text('Fermer'));
+    expect(find.text('J’arrive'), findsOneWidget);
+  });
+
+  testWidgets('Match express en petit écran garde les amis ensemble', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(340, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await startApp(tester, savedToken: 'jwt-ok');
+    await press(tester, find.text('Jouer ce soir'));
+    await press(tester, find.byTooltip('Augmenter Nous sommes (moi inclus)'));
+    await press(tester, find.text('Rejoindre à 2'));
+    expect(find.text('Confirmer'), findsOneWidget);
+    await press(tester, find.text('Retour'));
+    await press(tester, find.byTooltip('Augmenter Nous sommes (moi inclus)'));
+    expect(find.textContaining('Aucune partie compatible'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('ouvrir le chat et envoyer un message', (tester) async {
     await startApp(tester, savedToken: 'jwt-ok');
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Chat').first);
+    await press(tester, find.widgetWithText(OutlinedButton, 'Chat').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Foot à 5'), findsOneWidget);
@@ -899,7 +967,9 @@ void main() {
   testWidgets('se déconnecter ramène à la connexion', (tester) async {
     await startApp(tester, savedToken: 'jwt-ok');
 
-    await tester.tap(find.byTooltip('Se déconnecter'));
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Déconnexion'));
     await tester.pumpAndSettle();
 
     expect(find.text('Connexion'), findsOneWidget);
@@ -930,7 +1000,7 @@ void main() {
     await press(tester, find.text('Accueil'));
     expect(find.text('Trouve ton sport.'), findsOneWidget);
     expect(
-      find.textContaining(RegExp(r'^(Bonjour|Bonsoir) ! Des rencontres')),
+      find.textContaining(RegExp(r'^(Bonjour|Bonsoir) ! Seul ou entre amis')),
       findsOneWidget,
     );
     expect(find.text('Une rencontre publique'), findsOneWidget);
@@ -968,7 +1038,9 @@ void main() {
       expect(find.text('décembre 2026'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await press(tester, find.byTooltip('Mon profil'));
+      await press(tester, find.byTooltip('Mon compte'));
+      await tester.pumpAndSettle();
+      await press(tester, find.text('Mon profil'));
       expect(find.text('Mon compte'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -1016,7 +1088,9 @@ void main() {
       expect(find.text('J’organise'), findsOneWidget);
       expect(find.text('Mes inscriptions'), findsOneWidget);
       await press(tester, find.byTooltip('Fermer l’assistant'));
-      await press(tester, find.byTooltip('Se déconnecter'));
+      await press(tester, find.byTooltip('Mon compte'));
+      await tester.pumpAndSettle();
+      await press(tester, find.text('Déconnexion'));
       await tester.enterText(
         find.byKey(const Key('login-email')),
         'autre@example.test',

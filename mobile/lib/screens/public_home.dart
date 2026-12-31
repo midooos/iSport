@@ -126,7 +126,7 @@ class _PublicHomeState extends State<PublicHome> {
                           const SizedBox(height: 12),
                           WelcomeText(
                             builder: (message) => Text(
-                              '$message Des rencontres sportives près de chez toi.',
+                              '$message Seul ou entre amis, trouvez les joueurs qui manquent et réservez votre terrain.',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,

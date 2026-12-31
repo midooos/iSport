@@ -38,6 +38,22 @@ public class PlayerController {
         return c.save(uid,prefs);
     }
 
+    @GetMapping("/players/{id}")
+    @Transactional(readOnly=true)
+    public Map<String,Object> player(@AuthenticationPrincipal Long uid,@PathVariable long id) {
+        var prefs=c.settings(id);
+        if(db.suspended(id) || (uid!=id && (!prefs.visible() || db.blocked(uid,id))))
+            throw new ApiException(NOT_FOUND,"Ce profil n’est pas disponible.");
+        var result=db.one("select login from users where id=?",id);
+        result.putAll(Map.of("sport",prefs.sport(),"level",prefs.level(),"city",prefs.city(),
+            "bio",prefs.bio(),"days",prefs.days(),"hour",prefs.hour()));
+        if(prefs.showAttendance()){
+            var stats=db.one("select count(*) total,sum(present) attended from community_attendance where uid=?",id);
+            if((long)stats.get("total")>0) result.put("attendance",stats);
+        }
+        return result;
+    }
+
     @GetMapping("/players")
     public List<Map<String,Object>> players(@AuthenticationPrincipal Long uid) {
         var people=db.rows("""

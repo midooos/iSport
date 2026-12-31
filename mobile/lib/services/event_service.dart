@@ -28,6 +28,17 @@ class EventService {
     return data.cast<int>().toSet();
   }
 
+  Future<Map<String, dynamic>> player(int id) async =>
+      (await _api.get('/api/players/$id')) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> play([Map<String, dynamic>? data]) async {
+    final result = data == null
+        ? await _api.get('/api/play')
+        : data.containsKey('action')
+        ? await _api.put('/api/play', body: data)
+        : await _api.post('/api/play', body: data);
+    return result as Map<String, dynamic>;
+  }
+
   late final notifications = NotificationService(_api);
 
   Future<List<PublicEvent>> publicEvents(String? sport) async {

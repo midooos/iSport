@@ -1,3 +1,4 @@
+import PlayerName from "../pro/PlayerName";
 import { Report } from "../pro/Common";
 import { live } from "../pro/api";
 import { useEffect, useState, useRef } from "react";
@@ -230,9 +231,7 @@ function ChatThread({ id }) {
                   }
                 >
                   <div className="chat__message-meta">
-                    <strong>
-                      {ownMessage ? "Vous" : message.author.login}
-                    </strong>
+                    <PlayerName id={message.author.id} login={message.author.login} mine={ownMessage}/>
                     <time dateTime={message.sentAt}>
                       {formatSentAt(message.sentAt)}
                     </time>

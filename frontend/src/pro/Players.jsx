@@ -1,3 +1,4 @@
+import PlayerName from "../pro/PlayerName";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { call } from "./api";
@@ -298,7 +299,7 @@ export default function Players() {
             <div className="player-line">
               <span>{Array.from(p.login)[0]}</span>
               <div>
-                <h2>{p.login}</h2>
+                <h2><PlayerName id={p.id} login={p.login} compact /></h2>
                 <p>{[p.city, p.sport, p.level].filter(Boolean).join(" · ")}</p>
               </div>
             </div>

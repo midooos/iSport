@@ -171,6 +171,7 @@ function Manage({ v, data, act, busy }) {
       "Tarifs mis à jour pour les prochains créneaux publiés.",
     );
   }
+  const teams=booked.filter(x=>x.viaPlay);
   const occupied =
     (100 * booked.length) /
     Math.max(1, v.slots.filter((x) => !x.closed).length);
@@ -205,6 +206,7 @@ function Manage({ v, data, act, busy }) {
             <div>
               <b>{paid} DT</b>Règlements déclarés
             </div>
+            <div><b>{teams.length} · {teams.reduce((n,x)=>n+x.price,0)} DT</b>Match express · valeur réservée</div>
             {pro && (
               <>
                 <div>

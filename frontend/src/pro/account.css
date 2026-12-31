@@ -1,0 +1,167 @@
+.user-switch {
+  position: relative;
+}
+.user-switch button,
+.photo-pencil button,
+.roster-link {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.user-switch .navbar__profile-link {
+  min-height: 44px;
+  font-weight: 750;
+}
+.user-switch .navbar__profile-link::after {
+  content: "";
+  width: 0.46rem;
+  height: 0.46rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-2px);
+  margin-inline: 0.25rem;
+}
+.user-options {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 15px 45px #062d2536;
+  z-index: 22;
+  padding: 0.45rem;
+  min-width: min(14rem, 80vw);
+  border: 1px solid var(--line);
+}
+.navbar .user-options > * {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border-radius: 0.65rem;
+  text-decoration: none;
+  color: var(--ink);
+}
+.navbar .user-options strong {
+  font-size: 0.8rem;
+  max-width: 14rem;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+}
+.navbar .user-options button {
+  color: var(--ember);
+}
+.navbar .user-options :is(button, a):is(:hover, :focus-visible) {
+  background: var(--chalk);
+}
+.photo-pencil {
+  flex: none;
+  width: clamp(4.5rem, 8vw, 6.2rem);
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.photo-pencil button:first-child {
+  position: relative;
+  border-radius: 100%;
+}
+.photo-pencil button + button {
+  text-decoration: underline;
+}
+.photo-pencil button svg {
+  border-radius: 50%;
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  padding: 6px;
+  width: 32px;
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  transition: transform 0.16s;
+}
+.photo-pencil button:hover svg {
+  transform: scale(1.1);
+}
+.roster-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.roster-link:hover {
+  text-decoration: underline;
+}
+.roster-link :is(span, .profile__avatar) {
+  flex: none;
+  background: var(--gold);
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 100%;
+  object-fit: cover;
+  font-size: 0.92rem;
+}
+.player-preview {
+  border: 0;
+  max-width: min(24rem, 92vw);
+  padding: 0;
+  border-radius: 1.25rem;
+  color: var(--ink);
+  background: var(--chalk);
+  font: 1rem/1.55 var(--font-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.player-preview > div {
+  padding: 2rem;
+  min-width: min(80vw, 21rem);
+}
+.player-preview::backdrop {
+  background: #00261ebe;
+  backdrop-filter: blur(3px);
+}
+.player-preview h3 {
+  font: italic 900 1.85rem var(--heading);
+  margin: 0.25rem 0;
+}
+.player-preview small {
+  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.chat-page .chat__message .player-preview p,
+.player-preview p {
+  font: 1rem/1.55 var(--font-body);
+  color: var(--ink);
+  margin: 0.65rem 0;
+}
+.player-preview button,
+.public-home .invite-login {
+  display: block;
+  border: 0;
+  padding: 0.8rem 1.2rem;
+  background: var(--gold);
+  color: var(--ink);
+  margin-top: 1rem;
+  border-radius: 2rem;
+  cursor: pointer;
+  font-weight: 750;
+  width: fit-content;
+}
+.public-home .invite-login {
+  margin-bottom: 1rem;
+}
