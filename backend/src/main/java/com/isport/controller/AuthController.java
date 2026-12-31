@@ -31,8 +31,13 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
-        if (signup.requiresCode()) return ResponseEntity.accepted().body(signup.begin(request));
+        if (signup.requiresVerification()) return ResponseEntity.accepted().body(signup.begin(request));
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+    }
+
+    @PostMapping("/register/confirm")
+    public ResponseEntity<?> confirm(@RequestBody SignupService.LinkProof proof) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(signup.confirm(proof));
     }
 
     @PostMapping("/register/verify")

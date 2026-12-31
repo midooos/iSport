@@ -88,4 +88,73 @@ class SignupTest {
         assertFalse(users.existsByEmail(email));
         assertEquals(0,db.queryForObject("select count(*) from signup_requests where email=?",Integer.class,email));
     }
+
+    @MockitoBean FirebaseVerification firebase;
+    final String key="AIza"+"Z".repeat(35);
+
+    String requestLink() throws Exception {
+        db.update("update identity_config set firebase_key=?,mail_url=null where slot=1",key);
+        mvc.perform(get("/api/auth/options")).andExpect(jsonPath("$.emailLinks").value(true))
+            .andExpect(jsonPath("$.firebaseKey").doesNotExist());
+        assertEquals("email-link",begin());
+        var proof=ArgumentCaptor.forClass(String.class);
+        verify(firebase).send(eq(key),eq(email),proof.capture());
+        verifyNoInteractions(mail);
+        return proof.getValue();
+    }
+
+    ResultActions confirm(String proof,String password) throws Exception {
+        return send("register/confirm",Map.of("proof",proof,"password",password));
+    }
+
+    @Test void linkRequiresPasswordVerifiedProviderAndOneTimeProof() throws Exception {
+        String proof=requestLink();
+        assertFalse(users.existsByEmail(email));
+        send("login",form).andExpect(status().is4xxClientError());
+        confirm("a".repeat(43),pass).andExpect(status().isBadRequest());
+        confirm(proof,"wrong").andExpect(status().isBadRequest());
+        verify(firebase,never()).check(any(),any());
+        doThrow(CodeDelivery.unavailable()).doNothing().when(firebase).check(key,email);
+        confirm(proof,pass).andExpect(status().isServiceUnavailable());
+        assertFalse(users.existsByEmail(email));
+        confirm(proof,pass).andExpect(status().isCreated()).andExpect(jsonPath("$.token").doesNotExist());
+        assertEquals(email,db.queryForObject("select verified_email from identity_accounts where verified_email=?",String.class,email));
+        confirm(proof,pass).andExpect(status().isBadRequest());
+        send("login",form).andExpect(status().isOk());
+    }
+
+    @Test void replacingLinkRevokesFirstAndCannotBypassThroughCode() throws Exception {
+        String proof=requestLink();
+        send("register",form).andExpect(status().isTooManyRequests());
+        db.update("delete from identity_mail_limits");
+        begin();
+        confirm(proof,pass).andExpect(status().isBadRequest());
+        finish("email-link","123456").andExpect(status().isBadRequest());
+        assertFalse(users.existsByEmail(email));
+    }
+
+    @Test void invalidOrUnavailableFirebaseNeverDowngradesSignup() throws Exception {
+        db.update("update identity_config set firebase_key='broken' where slot=1");
+        send("register",form).andExpect(status().isServiceUnavailable());
+        db.update("update identity_config set firebase_key=? where slot=1",key);
+        doThrow(CodeDelivery.unavailable()).when(firebase).send(any(),any(),any());
+        send("register",form).andExpect(status().isServiceUnavailable());
+        verifyNoInteractions(mail);
+        assertFalse(users.existsByEmail(email));
+        assertEquals(0,db.queryForObject("select count(*) from signup_requests where email=?",Integer.class,email));
+    }
+
+    @Test void invalidatesLinkAfterFivePasswordErrors() throws Exception {
+        String proof=requestLink();
+        for (int i=0;i<5;i++) confirm(proof,"incorrect").andExpect(status().isBadRequest());
+        confirm(proof,pass).andExpect(status().isBadRequest());
+        assertFalse(users.existsByEmail(email));
+    }
+
+    @Test void expiredLinkCannotCreateAccount() throws Exception {
+        String proof=requestLink();
+        db.update("update signup_requests set expires_at=0 where email=?",email);
+        confirm(proof,pass).andExpect(status().isBadRequest());
+        assertFalse(users.existsByEmail(email));
+    }
 }

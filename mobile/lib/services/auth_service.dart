@@ -42,7 +42,7 @@ class AuthService {
       confirmPassword: confirmPassword,
     );
     if (data.containsKey('challenge')) {
-      throw ApiException('Un code est nécessaire pour confirmer ton compte.');
+      throw ApiException('Vérifie ton e-mail pour confirmer ton compte.');
     }
     return User.fromJson(data);
   }

@@ -21,7 +21,7 @@ import static org.springframework.http.HttpStatus.*;
 
 @Service
 public class Identities {
-    record Config(String client, String relay) {}
+    record Config(String client, String relay, String firebaseKey) {}
     record State(boolean emailVerified, boolean googleLinked, boolean googleOnly) {}
     private static final SecureRandom random = new SecureRandom();
     private final JdbcTemplate db;
@@ -42,8 +42,8 @@ public class Identities {
     }
 
     Config config() {
-        return db.query("select google_client,mail_url from identity_config where slot=1",
-                (r,i) -> new Config(r.getString(1), r.getString(2))).stream().findFirst().orElse(new Config(null,null));
+        return db.query("select google_client,mail_url,firebase_key from identity_config where slot=1",
+                (r,i) -> new Config(r.getString(1), r.getString(2), r.getString(3))).stream().findFirst().orElse(new Config(null,null,null));
     }
 
     State state(long uid) {
@@ -138,7 +138,7 @@ public class Identities {
         long[] prev = rows.get(0);
         if (now/86400000L!=prev[0]/86400000L) prev[1]=0;
         if (now-prev[0]<interval || prev[1]>=max)
-            throw new ApiException(TOO_MANY_REQUESTS,prev[1]>=max ? "Quota atteint. Réessaie demain." : "Attends une minute avant de demander un autre code.");
+            throw new ApiException(TOO_MANY_REQUESTS,prev[1]>=max ? "Quota atteint. Réessaie demain." : "Attends une minute avant un nouvel envoi.");
         db.update("update identity_mail_limits set last_sent=?,daily_count=? where bucket=?",now,prev[1]+1,bucket);
     }
 

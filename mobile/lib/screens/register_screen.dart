@@ -18,6 +18,7 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _code = TextEditingController();
   String? _challenge;
+  bool get _byLink => _challenge == 'email-link';
   int _wait = 0;
   Timer? _timer;
   final _formKey = GlobalKey<FormState>();
@@ -40,7 +41,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _submit({bool resend = false}) async {
-    if (_loading ||
+    if ((_byLink && !resend) ||
+        _loading ||
         (resend && _wait > 0) ||
         (!resend && !_formKey.currentState!.validate())) {
       return;
@@ -103,40 +105,63 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Text('Vérifie ton e-mail', style: heading(22)),
               const SizedBox(height: 8),
               Text(
-                'Entre le code envoyé à ${_email.text.trim()}. Il est valable 10 minutes.',
+                _byLink
+                    ? 'Ouvre le lien envoyé à ${_email.text.trim()}. Appuie sur « Continuer », puis saisis ton mot de passe iSport pour terminer dans le navigateur. Le lien est valable 20 minutes.'
+                    : 'Entre le code envoyé à ${_email.text.trim()}. Il est valable 10 minutes.',
               ),
               const SizedBox(height: 18),
-              TextFormField(
-                key: const Key('signup-code'),
-                controller: _code,
-                enabled: !_loading,
-                autofocus: true,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 24, letterSpacing: 6),
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Code à 6 chiffres',
+              if (_byLink) ...[
+                const Text(
+                  'Après confirmation, reviens ici pour te connecter. Pense à vérifier les indésirables.',
                 ),
-                validator: (s) =>
-                    s?.length == 6 ? null : 'Entre les 6 chiffres.',
-                onFieldSubmitted: (_) => _submit(),
-              ),
-              FilledButton(
-                key: const Key('signup-verify'),
-                onPressed: _loading ? null : _submit,
-                child: Text(
-                  _loading ? 'Un instant…' : 'Vérifier et créer mon compte',
+                const SizedBox(height: 14),
+                FilledButton(
+                  key: const Key('signup-back-to-login'),
+                  onPressed: _loading
+                      ? null
+                      : () => Navigator.of(context).pushNamedAndRemoveUntil(
+                          AppRoutes.login,
+                          (_) => false,
+                        ),
+                  child: const Text('Retour à la connexion'),
                 ),
-              ),
+              ] else ...[
+                TextFormField(
+                  key: const Key('signup-code'),
+                  controller: _code,
+                  enabled: !_loading,
+                  autofocus: true,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 24, letterSpacing: 6),
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Code à 6 chiffres',
+                  ),
+                  validator: (s) =>
+                      s?.length == 6 ? null : 'Entre les 6 chiffres.',
+                  onFieldSubmitted: (_) => _submit(),
+                ),
+                FilledButton(
+                  key: const Key('signup-verify'),
+                  onPressed: _loading ? null : _submit,
+                  child: Text(
+                    _loading ? 'Un instant…' : 'Vérifier et créer mon compte',
+                  ),
+                ),
+              ],
               TextButton(
                 onPressed: _loading || _wait > 0
                     ? null
                     : () => _submit(resend: true),
                 child: Text(
-                  _wait > 0 ? 'Renvoyer dans $_wait s' : 'Renvoyer un code',
+                  _wait > 0
+                      ? 'Renvoyer dans $_wait s'
+                      : _byLink
+                      ? 'Renvoyer le lien'
+                      : 'Renvoyer un code',
                 ),
               ),
               TextButton(

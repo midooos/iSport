@@ -67,6 +67,7 @@ create table if not exists identity_config (
     google_client varchar(255),
     mail_url varchar(512)
 );
+alter table identity_config add column if not exists firebase_key varchar(128);
 create table if not exists identity_accounts (
     uid bigint primary key references users(id) on delete cascade,
     verified_email varchar(255),

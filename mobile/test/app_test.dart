@@ -44,6 +44,7 @@ Map<String, Object?> event(
 /// Faux back : répond à /api/auth/login et /api/events comme le vrai.
 class FakeBackend {
   final requests = <http.Request>[];
+  bool linkNeeded = false;
   bool codeNeeded = false;
   bool tokenExpired = false;
   bool profileUnavailable = false;
@@ -194,6 +195,13 @@ class FakeBackend {
       );
     }
     if (request.url.path == '/api/auth/register') {
+      if (linkNeeded) {
+        return jsonResponse({
+          'challenge': 'email-link',
+          'expiresIn': 1200,
+          'retryIn': 60,
+        }, 202);
+      }
       if (codeNeeded) {
         return jsonResponse({'challenge': 'test-only', 'retryIn': 60}, 202);
       }
@@ -586,6 +594,43 @@ void main() {
     );
     expect(find.text('Foot à 5'), findsOneWidget);
   });
+
+  testWidgets(
+    'inscription par lien sur téléphone, sans connexion automatique',
+    (tester) async {
+      await startApp(tester);
+      backend.linkNeeded = true;
+      await tester.tap(find.byKey(const Key('login-register')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('register-login')),
+        'nouveau',
+      );
+      await tester.enterText(
+        find.byKey(const Key('register-email')),
+        'nouveau@isport.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('register-password')),
+        'motdepasse1',
+      );
+      await tester.enterText(
+        find.byKey(const Key('register-confirm-password')),
+        'motdepasse1',
+      );
+      await tester.tap(find.byKey(const Key('register-submit')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('signup-code')), findsNothing);
+      expect(find.textContaining('Continuer'), findsOneWidget);
+      await press(tester, find.byKey(const Key('signup-back-to-login')));
+      expect(find.text('Connexion'), findsOneWidget);
+      expect(
+        backend.requests.where((r) => r.url.path == '/api/auth/login'),
+        isEmpty,
+      );
+    },
+  );
 
   testWidgets('inscription en attente du code, sans connexion automatique', (
     tester,

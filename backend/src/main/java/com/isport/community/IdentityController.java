@@ -17,7 +17,7 @@ class IdentityController {
     private final CodeDelivery delivery;
     private final Map<String, Challenge> challenges = new HashMap<>();
 
-    record Options(String googleClientId, boolean emailCodes) {}
+    record Options(String googleClientId, boolean emailCodes, boolean emailLinks) {}
     record Proof(String nonce, String credential) {}
     record Challenge(long uid, long until) {}
     record Ticket(String ticket) {}
@@ -33,7 +33,7 @@ class IdentityController {
     @GetMapping("/auth/options")
     Options options() {
         var config = accounts.config();
-        return new Options(config.client(), CodeDelivery.supported(config.relay()));
+        return new Options(config.client(), CodeDelivery.supported(config.relay()), config.firebaseKey()!=null);
     }
 
     @GetMapping("/identity")
